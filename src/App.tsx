@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { clearSession, getSession, SESSION_KEY, setSessionEndHandler, type Session } from './api'
 import { Badges } from './components'
 import { clearAllDrafts } from './draft'
+import ChangeCode from './screens/ChangeCode'
 import Compose from './screens/Compose'
 import Login from './screens/Login'
 import Mine from './screens/Mine'
@@ -28,8 +29,16 @@ function useHash(): string {
   return hash
 }
 
+function logout() {
+  clearAllDrafts()
+  location.replace('#/people')
+  clearSession()
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(getSession)
+  // The screen on which the code was just changed; the notice goes away once another screen is opened.
+  const [codeChangedOn, setCodeChangedOn] = useState<string | null>(null)
   const hash = useHash()
 
   useEffect(() => {
@@ -45,21 +54,45 @@ export default function App() {
   return (
     <>
       <div className="snow" aria-hidden="true" />
-      {session ? <Main key={session.member.id} session={session} hash={hash} /> : <Login onLogin={setSession} />}
+      {!session ? (
+        <Login onLogin={setSession} />
+      ) : session.mustChangeCode ? (
+        // Until a 아기사자 has chosen their own code, there is no way into the app but this.
+        <ChangeCode
+          session={session}
+          onChanged={(changed) => {
+            setCodeChangedOn(location.hash)
+            setSession(changed)
+          }}
+          onLogout={logout}
+        />
+      ) : (
+        <Main
+          key={session.member.id}
+          session={session}
+          hash={hash}
+          codeChanged={codeChangedOn === hash}
+          dismissCodeChanged={() => setCodeChangedOn(null)}
+        />
+      )}
     </>
   )
 }
 
-function Main({ session: { member }, hash }: { session: Session; hash: string }) {
+function Main({
+  session: { member },
+  hash,
+  codeChanged,
+  dismissCodeChanged,
+}: {
+  session: Session
+  hash: string
+  codeChanged: boolean
+  dismissCodeChanged: () => void
+}) {
   const recipientId = Number(/^#\/write\/(\d+)$/.exec(hash)?.[1] ?? NaN)
   const writing = !Number.isNaN(recipientId)
   const tab = TABS.find((t) => t.hash === hash)?.hash ?? '#/people'
-
-  const logout = () => {
-    clearAllDrafts()
-    location.replace('#/people')
-    clearSession()
-  }
 
   return (
     <div className={writing ? 'app' : 'app with-tabs'}>
@@ -74,6 +107,14 @@ function Main({ session: { member }, hash }: { session: Session; hash: string })
       </header>
 
       <main>
+        {codeChanged && (
+          <div className="notice success code-changed" role="status">
+            <p>입장코드를 바꿨어요. 다음부터 새 코드로 들어오세요.</p>
+            <button type="button" className="button ghost" onClick={dismissCodeChanged}>
+              확인
+            </button>
+          </div>
+        )}
         {writing ? (
           <Compose key={recipientId} authorId={member.id} recipientId={recipientId} />
         ) : tab === '#/mine' ? (

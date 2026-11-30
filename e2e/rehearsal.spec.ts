@@ -8,7 +8,12 @@ import path from 'node:path'
 const ROOT = path.resolve(import.meta.dirname, '..', process.env.BACKEND_DIR ?? '../mutsa-roll')
 const API = 'http://localhost:18318'
 // The sample roster has all three roles. The president has a part as well (BACKEND), like everyone else.
-const MEMBER = { name: '김민준', code: 'SAMPLE-8RAF6YUD' }
+// The 아기사자 starts with the code they were given and replaces it with their own on the first login; from then on
+// MEMBER.code is the new one. Every test seeds its own fresh database, so the phones never see each other's codes.
+const GIVEN_CODE = 'SAMPLE-8RAF6YUD'
+const NEW_CODE = '271828'
+const MEMBER = { name: '김민준', code: GIVEN_CODE }
+const LOGIN_HINT = '아기사자는 받은 입장코드로 처음 들어온 뒤 나만의 6자리 숫자 코드로 바꿔요'
 const STAFF = { name: '박프론', code: 'SAMPLE-5XMB2QLS' }
 const PRESIDENT = { name: '홍대표', code: 'SAMPLE-7KQ2M9XA', part: '백엔드' }
 
@@ -105,18 +110,99 @@ async function checkLayout(page: Page, where: string) {
   expect(problems, where).toEqual([])
 }
 
+async function fillLogin(page: Page, name: string, code: string) {
+  await page.getByLabel('이름').fill(name)
+  await page.getByLabel('입장코드').fill(code)
+  await page.getByRole('button', { name: '입장하기' }).tap()
+}
+
+/** Logs in on a fresh phone; staff, the president and a 아기사자 who already has their own code go straight in. */
 async function inPhone(browser: Browser, use: object, who: typeof MEMBER, steps: (page: Page) => Promise<void>) {
   const context = await browser.newContext(use)
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
+  await expect(page.getByText(LOGIN_HINT)).toBeVisible()
   await checkLayout(page, 'login')
-  await page.getByLabel('이름').fill(who.name)
-  await page.getByLabel('입장코드').fill(who.code)
-  await page.getByRole('button', { name: '입장하기' }).tap()
+  await fillLogin(page, who.name, who.code)
   await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '입장코드 바꾸기' })).toHaveCount(0)
   await steps(page)
+  expect(errors).toEqual([])
+  await context.close()
+}
+
+/** First login of the 아기사자 with the given code: they cannot get into the app before choosing their own. */
+async function changeGivenCode(browser: Browser, use: object, shot: (page: Page, name: string) => Promise<unknown>) {
+  const context = await browser.newContext(use)
+  const page = await context.newPage()
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/')
+  await expect(page.getByText(LOGIN_HINT)).toBeVisible()
+  await fillLogin(page, MEMBER.name, GIVEN_CODE)
+
+  const heading = page.getByRole('heading', { name: '입장코드 바꾸기' })
+  await expect(heading).toBeVisible()
+  await expect(page.getByText('처음 오셨네요! 앞으로 로그인할 때 쓸 6자리 숫자 코드를 정해 주세요. (첫 자리는 0 불가)')).toBeVisible()
+  await expect(page.getByText('코드를 잊어버리면 운영진에게 말해 주세요.')).toBeVisible()
+  // No way around it: no tabs, and a reload or a typed address still lands here.
+  await expect(page.getByRole('link', { name: '편지 쓰기' })).toHaveCount(0)
+  await page.goto('/#/people')
+  await page.reload()
+  await expect(heading).toBeVisible()
+  await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toHaveCount(0)
+
+  const code = page.getByLabel('새 코드', { exact: true })
+  const repeat = page.getByLabel('새 코드 확인')
+  const change = page.getByRole('button', { name: '이 코드로 바꾸기' })
+  for (const input of [code, repeat]) {
+    await expect(input).toHaveAttribute('inputmode', 'numeric')
+    await expect(input).toHaveAttribute('autocomplete', 'new-password')
+    await expect(input).toHaveAttribute('maxlength', '6')
+  }
+  await expect(change).toBeDisabled()
+
+  await code.fill('012345')
+  await repeat.fill('012345')
+  await expect(page.getByText('첫 자리는 0이 될 수 없어요.')).toBeVisible()
+  await expect(change).toBeDisabled()
+  await code.fill('12345')
+  await expect(page.getByText('6자리 숫자로 정해 주세요.')).toBeVisible()
+  await expect(change).toBeDisabled()
+
+  await code.fill(NEW_CODE)
+  await repeat.fill('271829')
+  await expect(page.getByText('두 코드가 서로 달라요. 같은 코드를 한 번 더 입력해 주세요.')).toBeVisible()
+  await expect(change).toBeDisabled()
+  await checkLayout(page, 'change code with errors')
+  await shot(page, '아기사자-0-change-code-errors')
+
+  await repeat.fill(NEW_CODE)
+  await expect(page.locator('.field-error:not(:empty)')).toHaveCount(0)
+  await expect(change).toBeEnabled()
+  await checkLayout(page, 'change code')
+  await shot(page, '아기사자-0-change-code')
+  await change.tap()
+
+  await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveText(/입장코드를 바꿨어요/)
+  await checkLayout(page, 'code changed')
+  await shot(page, '아기사자-0-code-changed')
+  MEMBER.code = NEW_CODE
+
+  // The given code no longer works: the usual error, nothing about codes to change.
+  await page.getByRole('button', { name: '로그아웃' }).tap()
+  await fillLogin(page, MEMBER.name, GIVEN_CODE)
+  await expect(page.getByRole('alert')).toHaveText('이름 또는 입장코드가 올바르지 않아요.')
+  await expect(heading).toHaveCount(0)
+  // The new one goes straight in, even after a reload.
+  await fillLogin(page, MEMBER.name, NEW_CODE)
+  await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
+  await expect(heading).toHaveCount(0)
   expect(errors).toEqual([])
   await context.close()
 }
@@ -154,6 +240,8 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
 
   // Before the reveal.
   await startServer(new Date(Date.now() + 3600_000).toISOString())
+  MEMBER.code = GIVEN_CODE
+  await test.step('아기사자: 0 받은 코드로 처음 로그인, 나만의 코드로 바꾸기', () => changeGivenCode(browser, phone, shot))
   for (const { role, who, to, stationery, sender, content } of ROLES) {
     await test.step(`${role}: 1-5 로그인, 상대 선택, 작성, 확인`, () =>
       inPhone(browser, phone, who, async (page) => {
