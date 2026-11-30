@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, getSession, getTree, SESSION_KEY } from './api'
+import { layerWidth } from './ChristmasTree'
+import { formatRemaining, formatRevealAt, splitRemaining } from './countdown'
 import { loadDraft, newSubmissionKey, saveDraft, submitDraft } from './draft'
 import { groupRecipients } from './screens/People'
 import { removeByPrefix, save } from './storage'
@@ -39,27 +41,26 @@ describe('tree layout', () => {
 })
 
 describe('name card groups', () => {
-  const member = (id: number, part: Member['part'], president = false): Member => ({
+  const member = (id: number, part: Member['part'], staff = false, president = false): Member => ({
     id,
     name: `m${id}`,
     part,
-    staff: president,
+    staff,
     president,
   })
 
-  it('lists the president once, in their own group, although they have a part', () => {
-    const president = member(1, 'BACKEND', true)
-    const groups = groupRecipients([member(2, 'FRONTEND'), president, member(3, 'BACKEND')])
+  it('splits into 운영진 (president first) and 아기사자, listing everyone once', () => {
+    const president = member(1, 'BACKEND', true, true)
+    const groups = groupRecipients([member(2, 'FRONTEND'), member(4, 'FRONTEND', true), president, member(3, 'BACKEND')])
 
     expect(groups.map((g) => [g.title, g.members.map((m) => m.id)])).toEqual([
-      ['대표', [1]],
-      ['프론트엔드', [2]],
-      ['백엔드', [3]],
+      ['운영진', [1, 4]],
+      ['아기사자', [2, 3]],
     ])
   })
 
-  it('leaves out empty groups, the president group included', () => {
-    expect(groupRecipients([member(2, 'FRONTEND')]).map((g) => g.title)).toEqual(['프론트엔드'])
+  it('leaves out empty groups', () => {
+    expect(groupRecipients([member(2, 'FRONTEND')]).map((g) => g.title)).toEqual(['아기사자'])
     expect(groupRecipients([])).toEqual([])
   })
 })
@@ -143,5 +144,33 @@ describe('talking to the server', () => {
   it('does not take other refusals for a locked tree', async () => {
     fetchMock.mockResolvedValueOnce(reply(500))
     await expect(getTree()).rejects.toEqual(new ApiError(500))
+  })
+})
+
+describe('countdown', () => {
+  it('splits the time left into days, hours, minutes and seconds, rounding seconds up', () => {
+    expect(splitRemaining(((16 * 24 + 5) * 3600 + 12 * 60 + 8) * 1000 + 1)).toEqual({ days: 16, hours: 5, minutes: 12, seconds: 9 })
+    expect(splitRemaining(-5000)).toEqual({ days: 0, hours: 0, minutes: 0, seconds: 0 })
+  })
+
+  it('shows days only while there are some', () => {
+    expect(formatRemaining(((2 * 24 + 3) * 3600 + 4 * 60 + 5) * 1000)).toBe('2일 03:04:05')
+    expect(formatRemaining(59_000)).toBe('00:00:59')
+  })
+
+  it('names the reveal time in Korean time', () => {
+    expect(formatRevealAt(new Date('2026-12-17T09:00:00Z'))).toBe('12월 17일 오후 6시')
+  })
+})
+
+describe('tree shape', () => {
+  it('widens every layer down to a full-width bottom, however tall the tree', () => {
+    for (const layers of [4, 5, 8, 16, 40]) {
+      const widths = Array.from({ length: layers }, (_, i) => layerWidth(i, layers))
+      widths.slice(1).forEach((w, i) => expect(w).toBeGreaterThan(widths[i]))
+      expect(widths.at(-1)).toBe(100)
+      // Layers holding four cards stay wide enough for them.
+      widths.slice(3).forEach((w) => expect(w).toBeGreaterThanOrEqual(82))
+    }
   })
 })

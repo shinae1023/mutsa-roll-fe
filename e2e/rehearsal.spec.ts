@@ -161,12 +161,14 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
         await expect(page.locator('.name-card').first()).toBeVisible()
         await expect(page.locator('.name-card').filter({ hasText: who.name })).toHaveCount(0)
         if (who !== PRESIDENT) {
-          // Once only, in the president's own group, with the part shown next to the badge.
+          // Once only, first among the 운영진, with the part shown next to the badge.
           const president = page.locator('.name-card').filter({ hasText: PRESIDENT.name })
           await expect(president).toHaveCount(1)
-          const group = page.locator('section').filter({ has: page.getByRole('heading', { name: '대표', exact: true }) })
-          await expect(group.locator('.name-card')).toHaveCount(1)
-          await expect(group.locator('.name-card')).toContainText(PRESIDENT.name)
+          const group = page.locator('section').filter({ has: page.getByRole('heading', { name: '운영진', exact: true }) })
+          await expect(group.locator('.name-card').first()).toContainText(PRESIDENT.name)
+          // Only two groups: 운영진 and 아기사자, no group per part.
+          // The sample frontend member sees only staff (the president and 박프론); 박프론 also sees 김민준.
+          await expect(page.locator('section h2')).toHaveText(who === STAFF ? ['운영진', '아기사자'] : ['운영진'])
           await expect(president).toContainText(PRESIDENT.part)
           await expect(president).toContainText('👑 대표')
         }
@@ -227,14 +229,18 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
         await page.getByRole('link', { name: '내 트리' }).tap()
         expect((await locked).status()).toBe(403)
 
-        await expect(page.getByRole('status')).toContainText('공개 시각이 되면 트리가 열려요')
+        await expect(page.getByRole('status')).toContainText('트리가 열려요')
         await expect(page.getByTestId('christmas-tree')).toBeVisible()
         // Nothing on the tree stands for a card, so the number of papers cannot be counted off it either.
         await expect(page.locator('.hung')).toHaveCount(0)
         await expect(page.getByRole('img', { name: '잠긴 카드' })).toHaveCount(0)
-        await expect(page.locator('main')).not.toContainText(/\d/)
-        await page.getByRole('button', { name: '새로고침' }).tap()
-        await expect(page.getByRole('status')).toContainText('공개 시각이 되면 트리가 열려요')
+        await expect(page.getByTestId('christmas-tree')).not.toContainText(/\d/)
+        // The only numbers are the reveal time and the countdown to it, which ticks every second.
+        const left = page.getByLabel('공개까지 남은 시간')
+        await expect(left).toHaveText(/^(\d+일 )?\d{2}:\d{2}:\d{2}$/)
+        const before = await left.textContent()
+        await expect(left).not.toHaveText(before!, { timeout: 3000 })
+        await expect(page.getByRole('button', { name: '새로고침' })).toHaveCount(0)
         expect(asked).not.toContain('/api/received-papers/count')
         await checkLayout(page, 'locked tree')
         await shot(page, `${role}-4-locked`)
