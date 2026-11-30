@@ -1,15 +1,16 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-const ROOT = path.resolve(import.meta.dirname, '../..')
+/** The backend repository (a separate checkout); BACKEND_DIR overrides it, relative to this frontend's root. */
+const ROOT = path.resolve(import.meta.dirname, '..', process.env.BACKEND_DIR ?? '../mutsa-roll')
 const API = 'http://localhost:18318'
-// The sample roster has all three roles.
+// The sample roster has all three roles. The president has a part as well (BACKEND), like everyone else.
 const MEMBER = { name: '김민준', code: 'SAMPLE-8RAF6YUD' }
 const STAFF = { name: '박프론', code: 'SAMPLE-5XMB2QLS' }
-const PRESIDENT = { name: '홍대표', code: 'SAMPLE-7KQ2M9XA' }
+const PRESIDENT = { name: '홍대표', code: 'SAMPLE-7KQ2M9XA', part: '백엔드' }
 
 /** 500 visible characters, with no space to break a line at. */
 const LONG = '👨‍👩‍👧‍👦🇰🇷' + '메'.repeat(498)
@@ -25,8 +26,8 @@ let dir: string
 
 function jar(): string {
   const libs = path.join(ROOT, 'build/libs')
-  const name = readdirSync(libs).find((f) => f.endsWith('.jar') && !f.endsWith('-plain.jar'))
-  if (!name) throw new Error('Run ./gradlew bootJar first')
+  const name = existsSync(libs) && readdirSync(libs).find((f) => f.endsWith('.jar') && !f.endsWith('-plain.jar'))
+  if (!name) throw new Error(`No backend jar in ${libs}: run ./gradlew bootJar in ${ROOT}, or set BACKEND_DIR`)
   return path.join(libs, name)
 }
 
@@ -159,6 +160,16 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
         // Your own card is not listed (the other 김민준 is in a part this one cannot see).
         await expect(page.locator('.name-card').first()).toBeVisible()
         await expect(page.locator('.name-card').filter({ hasText: who.name })).toHaveCount(0)
+        if (who !== PRESIDENT) {
+          // Once only, in the president's own group, with the part shown next to the badge.
+          const president = page.locator('.name-card').filter({ hasText: PRESIDENT.name })
+          await expect(president).toHaveCount(1)
+          const group = page.locator('section').filter({ has: page.getByRole('heading', { name: '대표', exact: true }) })
+          await expect(group.locator('.name-card')).toHaveCount(1)
+          await expect(group.locator('.name-card')).toContainText(PRESIDENT.name)
+          await expect(president).toContainText(PRESIDENT.part)
+          await expect(president).toContainText('👑 대표')
+        }
         await checkLayout(page, 'people')
         await shot(page, `${role}-1-people`)
 
@@ -166,6 +177,11 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
         const card = page.locator('.name-card').filter({ hasText: to.name })
         await (to === MEMBER ? card.filter({ hasText: '프론트엔드' }) : card).tap()
         await expect(page.getByRole('heading', { name: new RegExp(`To\\. ${to.name}`) })).toBeVisible()
+        if (to === PRESIDENT) {
+          await expect(page.getByRole('heading', { name: new RegExp(`To\\. ${to.name}`) })).toContainText(
+            `${PRESIDENT.part} 👑 대표`,
+          )
+        }
         const send = page.getByRole('button', { name: '등록하기' })
         await expect(send).toBeDisabled()
         for (const label of ['눈 오는 밤', '호랑가시나무', '진저브레드']) {
@@ -191,6 +207,10 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
         await expect(mine).toContainText(`To. ${to.name}`)
         await expect(mine.locator('.tag')).toHaveText(sender)
         await expect(mine).toContainText(stationery)
+        if (to === PRESIDENT) {
+          await expect(mine.locator('.paper-head')).toContainText(PRESIDENT.part)
+          await expect(mine.locator('.paper-head')).toContainText('👑 대표')
+        }
         await checkLayout(page, 'mine')
         await shot(page, `${role}-3-mine`)
       }))
@@ -198,14 +218,24 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
   // Each tree already has the one paper written above.
   for (const { who, cards } of ROLES) await fillTree(who, cards - 1)
 
-  for (const { role, who, cards } of ROLES) {
-    await test.step(`${role}: 6 공개 전 개수`, () =>
+  for (const { role, who } of ROLES) {
+    await test.step(`${role}: 6 공개 전에는 받은 개수도 모름`, () =>
       inPhone(browser, phone, who, async (page) => {
+        const asked: string[] = []
+        page.on('request', (request) => asked.push(new URL(request.url()).pathname))
+        const locked = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/received-papers')
         await page.getByRole('link', { name: '내 트리' }).tap()
-        await expect(page.getByRole('status')).toHaveText(`받은 롤링페이퍼 ${cards}장`)
+        expect((await locked).status()).toBe(403)
+
+        await expect(page.getByRole('status')).toContainText('공개 시각이 되면 트리가 열려요')
         await expect(page.getByTestId('christmas-tree')).toBeVisible()
-        await expect(page.getByRole('img', { name: '잠긴 카드' })).toHaveCount(cards)
-        await expect(page.locator('button.hung')).toHaveCount(0)
+        // Nothing on the tree stands for a card, so the number of papers cannot be counted off it either.
+        await expect(page.locator('.hung')).toHaveCount(0)
+        await expect(page.getByRole('img', { name: '잠긴 카드' })).toHaveCount(0)
+        await expect(page.locator('main')).not.toContainText(/\d/)
+        await page.getByRole('button', { name: '새로고침' }).tap()
+        await expect(page.getByRole('status')).toContainText('공개 시각이 되면 트리가 열려요')
+        expect(asked).not.toContain('/api/received-papers/count')
         await checkLayout(page, 'locked tree')
         await shot(page, `${role}-4-locked`)
       }))

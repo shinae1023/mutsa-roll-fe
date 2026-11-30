@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test'
 
 /**
  * The rehearsal, end to end, on emulated phones: WebKit stands in for iOS Safari and Chromium for Android Chrome.
- * It does not replace checking real phones. Needs the backend jar (`./gradlew bootJar` in the repository root).
+ * It does not replace checking real phones. Needs the backend jar (`./gradlew bootJar` in the backend repository,
+ * `../mutsa-roll` by default; set BACKEND_DIR to use another checkout).
  */
 export default defineConfig({
   testDir: './e2e',
