@@ -31,7 +31,7 @@ export default function Login({ onLogin }: { onLogin: (session: Session) => void
       <h1>
         멋쟁이사자처럼 홍익대
         <br />
-        크리스마스 롤링페이퍼
+        롤링페이퍼
       </h1>
       <form className="panel" onSubmit={submit}>
         <label>
