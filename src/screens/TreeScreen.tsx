@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getTree } from '../api'
+import { ChristmasTree } from '../ChristmasTree'
 import { Status, useLoad } from '../components'
 import { load, save } from '../storage'
-import { MIN_ROWS, treeRows } from '../tree'
 import { STATIONERY, type ReceivedCard } from '../types'
 
 const POLL_MS = 20_000
@@ -88,34 +88,6 @@ function OpenTree({ memberId, cards }: { memberId: number; cards: ReceivedCard[]
       />
       {current !== null && cards[current] && <CardDialog card={cards[current]} onClose={() => setCurrent(null)} />}
     </>
-  )
-}
-
-function ChristmasTree<T>({ items, render }: { items: T[]; render: (item: T) => ReactNode }) {
-  const rows = treeRows(items)
-  return (
-    <div className="tree" data-testid="christmas-tree">
-      <div className="tree-star" aria-hidden="true">
-        ⭐
-      </div>
-      {rows.map((row, index) => (
-        <div
-          key={index}
-          className="tier"
-          // Branches widen downwards and then stay as wide as the screen.
-          style={{ width: `${Math.min(100, 52 + (index * 48) / (MIN_ROWS - 1))}%` }}
-        >
-          {row.length > 0 ? (
-            row.map(render)
-          ) : (
-            <span className="baubles" aria-hidden="true">
-              {index % 2 === 0 ? '🔴 🟡' : '🟡 🔵 🔴'}
-            </span>
-          )}
-        </div>
-      ))}
-      <div className="trunk" aria-hidden="true" />
-    </div>
   )
 }
 

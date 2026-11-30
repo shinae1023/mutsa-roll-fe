@@ -227,9 +227,15 @@ textarea.letter::placeholder { color: currentColor; opacity: 0.6; }
 .count { margin: 8px 0; text-align: center; font-size: 1.15rem; }
 .count strong { color: var(--gold); font-size: 1.6rem; }
 .waiting { margin: 8px 0 12px; text-align: center; font-size: 1.05rem; line-height: 1.6; }
-
-.tree { display: flex; flex-direction: column; align-items: center; margin-top: 20px; }
-.tree-star { font-size: 40px; line-height: 1; margin-bottom: -6px; position: relative; z-index: 1; }
+/* Narrow enough to look like a tree on a wide screen, wide enough for four cards side by side. */
+.tree { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 360px; margin: 20px auto 0; }
+.tree-star {
+  position: relative;
+  z-index: 3;
+  line-height: 0;
+  margin-bottom: -18px;
+  filter: drop-shadow(0 0 10px rgba(255, 214, 102, 0.75));
+}
 .tier {
   position: relative;
   isolation: isolate;
@@ -237,21 +243,30 @@ textarea.letter::placeholder { color: currentColor; opacity: 0.6; }
   justify-content: center;
   align-items: center;
   gap: 8px;
-  min-width: 180px;
-  min-height: 76px;
-  padding: 10px 0;
+  min-width: 150px;
+  min-height: 100px;
+  padding: 26px 6% 20px;
+  /* Each layer of branches tucks under the one above, like a real tree. */
+  margin-top: -22px;
 }
-/* The foliage is drawn behind the cards, so its slanted edges never cut one off. */
-.tier::before {
-  content: '';
+.tier.top { margin-top: 0; min-height: 96px; padding-top: 40px; }
+/* Branches, garland and ornaments are drawn behind the cards, so they never cover one or catch its tap. */
+.tier > .foliage,
+.tier > .garland { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; }
+.tier > .garland { z-index: -1; }
+.foliage { filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.25)); }
+.garland .lights { animation: twinkle 1.6s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: 0.55; } to { opacity: 1; } }
+.ornament {
   position: absolute;
-  inset: -8px 0 0;
   z-index: -1;
-  background: linear-gradient(#2c8a58, #17503a);
-  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+  translate: -50% -50%;
+  line-height: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
-.trunk { width: 56px; height: 52px; background: #6b4226; border-radius: 0 0 8px 8px; }
-.baubles { font-size: 0.9rem; letter-spacing: 8px; }
+.tree-pot { margin-top: -6px; position: relative; z-index: -1; }
+@media (prefers-reduced-motion: reduce) { .garland .lights { animation: none; } }
 .hung {
   position: relative;
   display: flex;
