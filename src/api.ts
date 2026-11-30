@@ -5,14 +5,19 @@ export interface Session {
   accessToken: string
   refreshToken: string
   member: Member
+  /** A 아기사자 still on the code they were given must choose their own before using the app. */
+  mustChangeCode?: boolean
 }
 
 export const SESSION_KEY = 'rp:session'
 const TIMEOUT_MS = 15_000
 
-/** status 0 means that no answer arrived at all. */
+/** status 0 means that no answer arrived at all. reason is the server's own Korean message, when it gave one. */
 export class ApiError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly reason?: string,
+  ) {
     super(`API error ${status}`)
   }
 }
@@ -50,8 +55,27 @@ async function send(path: string, init: { body?: unknown; token?: string } = {})
   }
 }
 
+/** The body of a refusal, if it is JSON; null otherwise. */
+async function errorBody(response: Response): Promise<Record<string, unknown> | null> {
+  try {
+    const body: unknown = await response.json()
+    return body && typeof body === 'object' ? (body as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
+/** The server's message for people, if any: Spring puts it in message (or reason/detail); English defaults are left out. */
+function reasonOf(body: Record<string, unknown> | null): string | undefined {
+  for (const key of ['message', 'reason', 'detail']) {
+    const value = body?.[key]
+    if (typeof value === 'string' && /[가-힣]/.test(value)) return value
+  }
+  return undefined
+}
+
 async function json<T>(response: Response): Promise<T> {
-  if (!response.ok) throw new ApiError(response.status)
+  if (!response.ok) throw new ApiError(response.status, reasonOf(await errorBody(response)))
   try {
     return (await response.json()) as T
   } catch {
@@ -101,6 +125,16 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
     if (response.status === 401) clearSession()
   }
   return json<T>(response)
+}
+
+/**
+ * A 아기사자 replaces the given code with their own. The answer is a whole new session (the old tokens stop
+ * working), stored in place of the old one.
+ */
+export async function changeCode(newCode: string): Promise<Session> {
+  const session = await call<Session>('/api/auth/change-code', { newCode })
+  save(SESSION_KEY, session)
+  return session
 }
 
 export interface WriteRequest {

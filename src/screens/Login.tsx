@@ -38,18 +38,24 @@ export default function Login({ onLogin }: { onLogin: (session: Session) => void
           이름
           <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required />
         </label>
-        <label>
-          입장코드
-          <input
-            value={entryCode}
-            onChange={(e) => setEntryCode(e.target.value)}
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            required
-          />
-        </label>
+        <div>
+          <label>
+            입장코드
+            <input
+              value={entryCode}
+              onChange={(e) => setEntryCode(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-describedby="entry-code-hint"
+              required
+            />
+          </label>
+          <p className="hint" id="entry-code-hint">
+            아기사자는 받은 입장코드로 처음 들어온 뒤 나만의 6자리 숫자 코드로 바꿔요
+          </p>
+        </div>
         {error && (
           <p className="notice error" role="alert">
             {error}

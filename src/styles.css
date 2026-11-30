@@ -133,6 +133,16 @@ html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .login-tree { font-size: 72px; line-height: 1.2; }
 .panel { display: grid; gap: 12px; text-align: left; }
 label { display: block; }
+.hint { margin: 6px 2px 0; color: #b9cdc2; font-size: 0.85rem; }
+
+/* A 아기사자 replacing the given code with their own. */
+.focus-target { outline: none; }
+.setup-intro { margin: 0; padding: 12px 14px; border: 2px dashed var(--gold); border-radius: 12px; background: #ffffff12; }
+.setup-intro strong { color: var(--gold); }
+.setup fieldset { display: grid; gap: 4px; margin: 0; }
+.setup .muted.small { margin: 0; text-align: center; }
+.field-error { margin: 0 2px; color: #ff9d92; font-size: 0.85rem; font-weight: 700; }
+.field-error:empty { display: none; }
 /* 16px or larger, otherwise iOS Safari zooms in on focus and the page scrolls sideways. */
 input:not([type='radio']),
 textarea {
@@ -325,3 +335,5 @@ button.hung:not(.opened) span { display: inline-block; animation: sway 1.5s ease
 /* A long letter scrolls inside the card; the close button always stays on screen. */
 .card-scroll { overflow-y: auto; min-height: 0; overscroll-behavior: contain; outline: none; }
 .sender { margin: 8px 0 0; text-align: right; font-weight: 700; }
+.code-changed { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.code-changed p { margin: 0; }
