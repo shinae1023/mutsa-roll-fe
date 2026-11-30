@@ -1,0 +1,149 @@
+import { load, remove, save } from './storage'
+import type { Member, MyPaper, ReceivedCard, WrittenPaper } from './types'
+
+export interface Session {
+  accessToken: string
+  refreshToken: string
+  member: Member
+}
+
+export const SESSION_KEY = 'rp:session'
+const TIMEOUT_MS = 15_000
+
+/** status 0 means that no answer arrived at all. */
+export class ApiError extends Error {
+  constructor(readonly status: number) {
+    super(`API error ${status}`)
+  }
+}
+
+export const getSession = () => load<Session>(SESSION_KEY)
+
+let onSessionEnd = () => {}
+export function setSessionEndHandler(handler: () => void): void {
+  onSessionEnd = handler
+}
+
+export function clearSession(): void {
+  remove(SESSION_KEY)
+  onSessionEnd()
+}
+
+async function send(path: string, init: { body?: unknown; token?: string } = {}): Promise<Response> {
+  const headers: Record<string, string> = {}
+  if (init.body !== undefined) headers['Content-Type'] = 'application/json'
+  if (init.token) headers.Authorization = `Bearer ${init.token}`
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS)
+  try {
+    return await fetch(path, {
+      method: init.body === undefined ? 'GET' : 'POST',
+      headers,
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: abort.signal,
+      cache: 'no-store',
+    })
+  } catch {
+    throw new ApiError(0)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function json<T>(response: Response): Promise<T> {
+  if (!response.ok) throw new ApiError(response.status)
+  try {
+    return (await response.json()) as T
+  } catch {
+    // The connection dropped in the middle of the answer.
+    throw new ApiError(0)
+  }
+}
+
+export async function login(name: string, entryCode: string): Promise<Session> {
+  const session = await json<Session>(await send('/api/auth/login', { body: { name, entryCode } }))
+  save(SESSION_KEY, session)
+  return session
+}
+
+let refreshing: Promise<string> | null = null
+
+/** Gets a new access token; requests that expire together share one refresh. */
+function refreshAccessToken(session: Session): Promise<string> {
+  refreshing ??= (async () => {
+    const response = await send('/api/auth/refresh', { body: { refreshToken: session.refreshToken } })
+    if (response.status === 401) {
+      clearSession()
+      throw new ApiError(401)
+    }
+    const { accessToken } = await json<{ accessToken: string }>(response)
+    // Do not bring back a session that was logged out or replaced meanwhile.
+    if (getSession()?.refreshToken !== session.refreshToken) throw new ApiError(401)
+    save(SESSION_KEY, { ...session, accessToken })
+    return accessToken
+  })().finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+
+/** An authenticated call as the logged-in member, renewing an expired access token once. */
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  const session = getSession()
+  if (!session) {
+    onSessionEnd()
+    throw new ApiError(401)
+  }
+  let response = await send(path, { body, token: session.accessToken })
+  if (response.status === 401) {
+    const token = await refreshAccessToken(session)
+    response = await send(path, { body, token })
+    if (response.status === 401) clearSession()
+  }
+  return json<T>(response)
+}
+
+export interface WriteRequest {
+  submissionKey: string
+  recipientId: number
+  content: string
+  stationery: string
+  anonymous: boolean
+}
+
+export const getRecipients = () => call<Member[]>('/api/recipients')
+export const writePaper = (request: WriteRequest) => call<WrittenPaper>('/api/rolling-papers', request)
+export const getMyPapers = () => call<MyPaper[]>('/api/rolling-papers/mine')
+export const getReceivedCount = () => call<{ receivedCount: number }>('/api/received-papers/count')
+
+export type Tree = { revealed: true; cards: ReceivedCard[] } | { revealed: false; count: number }
+
+/** The server alone decides whether the reveal instant has passed: it answers 403 until then. */
+export async function getTree(): Promise<Tree> {
+  try {
+    return { revealed: true, cards: await call<ReceivedCard[]>('/api/received-papers') }
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 403) throw error
+    return { revealed: false, count: (await getReceivedCount()).receivedCount }
+  }
+}
+
+export function errorMessage(error: unknown): string {
+  const status = error instanceof ApiError ? error.status : -1
+  switch (status) {
+    case 0:
+      return '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'
+    case 400:
+      return '입력한 내용을 확인해 주세요.'
+    case 401:
+      return '다시 로그인해 주세요.'
+    case 403:
+      return '이 사람에게는 쓸 수 없어요.'
+    case 404:
+      return '받는 사람을 찾을 수 없어요.'
+    case 409:
+      return '작성이 마감되었어요.'
+    default:
+      return '문제가 생겼어요. 잠시 후 다시 시도해 주세요.'
+  }
+}
