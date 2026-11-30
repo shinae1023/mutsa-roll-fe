@@ -180,6 +180,8 @@ export function errorMessage(error: unknown): string {
       return '받는 사람을 찾을 수 없어요.'
     case 409:
       return '작성이 마감되었어요.'
+    case 429:
+      return (error as ApiError).reason ?? '시도가 너무 많아요. 잠시 후 다시 해 주세요.'
     default:
       return '문제가 생겼어요. 잠시 후 다시 시도해 주세요.'
   }
