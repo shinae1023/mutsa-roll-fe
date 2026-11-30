@@ -114,9 +114,9 @@ export interface WriteRequest {
 export const getRecipients = () => call<Member[]>('/api/recipients')
 export const writePaper = (request: WriteRequest) => call<WrittenPaper>('/api/rolling-papers', request)
 export const getMyPapers = () => call<MyPaper[]>('/api/rolling-papers/mine')
-export const getReceivedCount = () => call<{ receivedCount: number }>('/api/received-papers/count')
 
-export type Tree = { revealed: true; cards: ReceivedCard[] } | { revealed: false; count: number }
+/** Before the reveal the recipient learns nothing about their tree, not even how many papers it holds. */
+export type Tree = { revealed: true; cards: ReceivedCard[] } | { revealed: false }
 
 /** The server alone decides whether the reveal instant has passed: it answers 403 until then. */
 export async function getTree(): Promise<Tree> {
@@ -124,7 +124,7 @@ export async function getTree(): Promise<Tree> {
     return { revealed: true, cards: await call<ReceivedCard[]>('/api/received-papers') }
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 403) throw error
-    return { revealed: false, count: (await getReceivedCount()).receivedCount }
+    return { revealed: false }
   }
 }
 

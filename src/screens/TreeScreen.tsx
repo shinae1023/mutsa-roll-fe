@@ -29,21 +29,16 @@ export default function TreeScreen({ memberId }: { memberId: number }) {
       <Status error={error} loading={!data} retry={reload} />
       {data && !data.revealed && (
         <>
-          <p className="count" role="status">
-            받은 롤링페이퍼 <strong>{data.count}</strong>장
+          {/* Nothing here may hint at how many papers arrived: no number, and no placeholder per card. */}
+          <p className="waiting" role="status">
+            공개 시각이 되면 트리가 열려요.
+            <br />
+            그때까지 기다려 주세요!
           </p>
-          <p className="muted center">공개 시각이 되면 트리의 카드를 열어 볼 수 있어요.</p>
           <button type="button" className="button ghost wide" onClick={reload}>
             새로고침
           </button>
-          <ChristmasTree
-            items={Array.from({ length: data.count }, (_, i) => i)}
-            render={(i) => (
-              <span key={i} className="hung closed" role="img" aria-label="잠긴 카드">
-                🔒
-              </span>
-            )}
-          />
+          <ChristmasTree items={[]} render={() => null} />
         </>
       )}
       {data?.revealed && <OpenTree memberId={memberId} cards={data.cards} />}

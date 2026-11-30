@@ -226,6 +226,7 @@ textarea.letter::placeholder { color: currentColor; opacity: 0.6; }
 
 .count { margin: 8px 0; text-align: center; font-size: 1.15rem; }
 .count strong { color: var(--gold); font-size: 1.6rem; }
+.waiting { margin: 8px 0 12px; text-align: center; font-size: 1.05rem; line-height: 1.6; }
 
 .tree { display: flex; flex-direction: column; align-items: center; margin-top: 20px; }
 .tree-star { font-size: 40px; line-height: 1; margin-bottom: -6px; position: relative; z-index: 1; }
@@ -267,7 +268,6 @@ textarea.letter::placeholder { color: currentColor; opacity: 0.6; }
 }
 /* The string it hangs by. */
 .hung::before { content: ''; position: absolute; bottom: 100%; left: 50%; width: 2px; height: 8px; background: var(--gold); }
-.hung.closed { background: var(--cream); font-size: 1.2rem; }
 button.hung { cursor: pointer; }
 button.hung.opened { opacity: 0.85; }
 /* Only the icon of an unopened card sways: the button itself stays still to be tapped. */

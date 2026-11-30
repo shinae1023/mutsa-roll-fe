@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, getSession, getTree, SESSION_KEY } from './api'
 import { loadDraft, newSubmissionKey, saveDraft, submitDraft } from './draft'
+import { groupRecipients } from './screens/People'
 import { removeByPrefix, save } from './storage'
 import { graphemeCount, isBlankContent } from './text'
 import { MAX_PER_ROW, MIN_ROWS, treeRows } from './tree'
+import type { Member } from './types'
 
 const reply = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status })
 
@@ -33,6 +35,32 @@ describe('tree layout', () => {
       expect(rows.flat()).toEqual(cards)
       expect(Math.max(...rows.map((row) => row.length))).toBeLessThanOrEqual(MAX_PER_ROW)
     }
+  })
+})
+
+describe('name card groups', () => {
+  const member = (id: number, part: Member['part'], president = false): Member => ({
+    id,
+    name: `m${id}`,
+    part,
+    staff: president,
+    president,
+  })
+
+  it('lists the president once, in their own group, although they have a part', () => {
+    const president = member(1, 'BACKEND', true)
+    const groups = groupRecipients([member(2, 'FRONTEND'), president, member(3, 'BACKEND')])
+
+    expect(groups.map((g) => [g.title, g.members.map((m) => m.id)])).toEqual([
+      ['대표', [1]],
+      ['프론트엔드', [2]],
+      ['백엔드', [3]],
+    ])
+  })
+
+  it('leaves out empty groups, the president group included', () => {
+    expect(groupRecipients([member(2, 'FRONTEND')]).map((g) => g.title)).toEqual(['프론트엔드'])
+    expect(groupRecipients([])).toEqual([])
   })
 })
 
@@ -103,8 +131,17 @@ describe('talking to the server', () => {
     expect(getSession()).toBeNull()
   })
 
-  it('shows only the count while the server says the tree is locked', async () => {
-    fetchMock.mockResolvedValueOnce(reply(403)).mockResolvedValueOnce(reply(200, { receivedCount: 3 }))
-    await expect(getTree()).resolves.toEqual({ revealed: false, count: 3 })
+  it('tells nothing, not even the count, while the server says the tree is locked', async () => {
+    fetchMock.mockResolvedValueOnce(reply(403))
+    await expect(getTree()).resolves.toEqual({ revealed: false })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/received-papers')
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/count'))).toBe(false)
+  })
+
+  it('does not take other refusals for a locked tree', async () => {
+    fetchMock.mockResolvedValueOnce(reply(500))
+    await expect(getTree()).rejects.toEqual(new ApiError(500))
   })
 })
