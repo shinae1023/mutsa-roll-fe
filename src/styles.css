@@ -1,0 +1,300 @@
+:root {
+  --night: #0f2a22;
+  --pine: #1f6b45;
+  --berry: #c0392b;
+  --gold: #f6c453;
+  --cream: #fff8ea;
+  --ink: #2b2118;
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: linear-gradient(#0b1d2a, var(--night) 60%) fixed var(--night);
+  color: var(--cream);
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+body.modal-open { overflow: hidden; }
+h1 { font-size: 1.35rem; margin: 12px 0; }
+h2 { font-size: 1.05rem; margin: 20px 0 8px; color: var(--gold); }
+ul { list-style: none; margin: 0; padding: 0; }
+
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 51%),
+    radial-gradient(3px 3px at 90px 120px, #ffffffb0 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 160px 70px, #ffffffd0 50%, transparent 51%);
+  background-size: 200px 200px;
+  opacity: 0.55;
+  animation: snow 14s linear infinite;
+}
+@keyframes snow { to { background-position: 0 200px; } }
+@media (prefers-reduced-motion: reduce) { .snow { animation: none; } }
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+/* Room for the fixed tab bar, so that it never covers the last button. */
+.app.with-tabs { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.who-name { font-weight: 700; }
+
+.tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #0a1f19;
+  border-top: 2px solid var(--berry);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.tabs a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  padding: 4px 2px;
+  color: #cfe0d6;
+  text-decoration: none;
+  text-align: center;
+  font-size: 0.75rem;
+}
+.tabs a[aria-current='page'] { color: var(--gold); font-weight: 700; background: #17382d; }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid #ffffff55;
+  border-radius: 12px;
+  background: var(--pine);
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button.primary { width: 100%; background: var(--berry); border-color: var(--gold); font-weight: 700; }
+.button.ghost { background: transparent; }
+.button.wide { width: 100%; }
+.button:disabled { opacity: 0.5; cursor: default; }
+.back { margin-top: 12px; }
+
+.badge {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.badge.president { background: var(--gold); }
+.badge.staff { background: #bfe3c9; }
+
+.notice { margin: 12px 0; padding: 12px; border-radius: 12px; background: #ffffff1a; }
+.notice p { margin: 0 0 8px; }
+.notice.error { background: #6d201a; }
+.notice.success { background: var(--pine); }
+.muted { color: #b9cdc2; font-weight: 400; }
+.muted-dark { color: #6a5a48; font-size: 0.8rem; }
+.small { font-size: 0.85rem; margin: 6px 0; }
+.center { text-align: center; }
+
+.login {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: calc(24px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+.login-tree { font-size: 72px; line-height: 1.2; }
+.panel { display: grid; gap: 12px; text-align: left; }
+label { display: block; }
+/* 16px or larger, otherwise iOS Safari zooms in on focus and the page scrolls sideways. */
+input:not([type='radio']),
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px;
+  border: 2px solid #d9c9a8;
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.name-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.name-cards li { display: grid; min-width: 0; }
+.name-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 92px;
+  padding: 10px 6px;
+  border: 2px solid var(--berry);
+  border-radius: 14px;
+  background: var(--cream);
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+}
+
+fieldset { min-width: 0; margin: 0 0 14px; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 6px; }
+.choices { display: grid; gap: 8px; }
+.choices.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choices.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 4px;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.choices.two .choice { background: var(--cream); color: var(--ink); }
+.choices.three .choice { min-height: 88px; }
+/* The radio covers its whole choice, invisibly, so taps and screen readers reach a real control. */
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice:has(input:checked) { border-color: var(--gold); box-shadow: 0 0 0 2px var(--berry); font-weight: 700; }
+.choices.two .choice:has(input:checked)::after { content: ' ✓'; position: absolute; right: 12px; }
+.choice:has(input:focus-visible) { outline: 3px solid #8ec5ff; }
+
+/* The three Christmas letter papers. Class names are the stationery IDs of the API. */
+.paper.SNOWY_NIGHT,
+textarea.letter.SNOWY_NIGHT {
+  background: radial-gradient(1.5px 1.5px at 12px 14px, #fff 50%, transparent 51%) 0 0 / 38px 38px, #1d3557;
+  color: #f1f6ff;
+  border-color: #a8c5f0;
+}
+.paper.HOLLY,
+textarea.letter.HOLLY {
+  background: linear-gradient(#1f6b45, #1f6b45) top / 100% 8px no-repeat, #fdf3e0;
+  color: #1e3b2a;
+  border-color: var(--berry);
+}
+.paper.GINGERBREAD,
+textarea.letter.GINGERBREAD {
+  background: repeating-linear-gradient(45deg, #ffffff14 0 8px, transparent 8px 16px), #8a5a33;
+  color: #fff6e9;
+  border-color: #fff0d6;
+}
+textarea.letter { resize: vertical; line-height: 1.7; }
+textarea.letter::placeholder { color: currentColor; opacity: 0.6; }
+.counter { margin: 4px 0; text-align: right; font-variant-numeric: tabular-nums; }
+.counter.over { color: #ff9d92; font-weight: 700; }
+
+.my-papers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.my-papers li { padding: 18px 14px 12px; border-radius: 14px; }
+.paper-head, .paper-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.9rem; }
+.paper-foot { font-size: 0.78rem; opacity: 0.9; }
+.paper-body { margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.tag { padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; }
+
+.count { margin: 8px 0; text-align: center; font-size: 1.15rem; }
+.count strong { color: var(--gold); font-size: 1.6rem; }
+.waiting { margin: 8px 0 12px; text-align: center; font-size: 1.05rem; line-height: 1.6; }
+
+.tree { display: flex; flex-direction: column; align-items: center; margin-top: 20px; }
+.tree-star { font-size: 40px; line-height: 1; margin-bottom: -6px; position: relative; z-index: 1; }
+.tier {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-width: 180px;
+  min-height: 76px;
+  padding: 10px 0;
+}
+/* The foliage is drawn behind the cards, so its slanted edges never cut one off. */
+.tier::before {
+  content: '';
+  position: absolute;
+  inset: -8px 0 0;
+  z-index: -1;
+  background: linear-gradient(#2c8a58, #17503a);
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+}
+.trunk { width: 56px; height: 52px; background: #6b4226; border-radius: 0 0 8px 8px; }
+.baubles { font-size: 0.9rem; letter-spacing: 8px; }
+.hung {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  flex: 0 1 56px;
+  min-width: 44px;
+  padding: 0;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  font-size: 1.5rem;
+}
+/* The string it hangs by. */
+.hung::before { content: ''; position: absolute; bottom: 100%; left: 50%; width: 2px; height: 8px; background: var(--gold); }
+button.hung { cursor: pointer; }
+button.hung.opened { opacity: 0.85; }
+/* Only the icon of an unopened card sways: the button itself stays still to be tapped. */
+button.hung:not(.opened) span { display: inline-block; animation: sway 1.5s ease-in-out infinite alternate; }
+@keyframes sway { from { rotate: -10deg; } to { rotate: 10deg; } }
+@media (prefers-reduced-motion: reduce) { button.hung:not(.opened) span { animation: none; } }
+
+.card-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.card-dialog::backdrop { background: #000000bb; }
+.card-dialog article {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 80vh;
+  max-height: 80dvh;
+  padding: 24px 18px 16px;
+  border: 3px solid var(--gold);
+  border-radius: 18px;
+}
+/* A long letter scrolls inside the card; the close button always stays on screen. */
+.card-scroll { overflow-y: auto; min-height: 0; overscroll-behavior: contain; outline: none; }
+.sender { margin: 8px 0 0; text-align: right; font-weight: 700; }
