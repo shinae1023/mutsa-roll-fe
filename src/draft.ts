@@ -28,7 +28,8 @@ export function loadDraft(authorId: number, recipientId: number): Draft {
     load<Draft>(storageKey(authorId, recipientId)) ?? {
       submissionKey: newSubmissionKey(),
       content: '',
-      stationery: null,
+      // 눈 오는 밤 is picked to start with; the writer can still choose another.
+      stationery: 'SNOWY_NIGHT',
       anonymous: null,
     }
   )

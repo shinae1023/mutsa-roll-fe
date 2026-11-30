@@ -145,7 +145,6 @@ export default function Compose({ authorId, recipientId }: { authorId: number; r
             {message}
           </p>
         )}
-        <p className="muted small">등록한 롤링페이퍼는 수정하거나 삭제할 수 없어요.</p>
         {missing.length > 0 && <p className="muted small">{missing.join(', ')}을(를) 채워 주세요.</p>}
         <button type="submit" className="button primary" disabled={!ready || sending}>
           {sending ? '보내는 중…' : '등록하기'}
