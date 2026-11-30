@@ -3,9 +3,10 @@ export type Part = 'PLANNING_DESIGN' | 'FRONTEND' | 'BACKEND'
 export interface Member {
   id: number
   name: string
-  /** null only for the president. */
-  part: Part | null
+  /** Every member has a part, the president included. */
+  part: Part
   staff: boolean
+  /** The president is identified by this flag alone, never by the part. */
   president: boolean
 }
 

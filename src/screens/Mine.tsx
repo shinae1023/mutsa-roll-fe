@@ -28,7 +28,7 @@ export default function Mine() {
           <li key={paper.id} className={`paper ${paper.stationery}`}>
             <div className="paper-head">
               <strong>To. {paper.recipient.name}</strong>
-              {paper.recipient.part && <span>{PART_LABEL[paper.recipient.part]}</span>}
+              <span>{PART_LABEL[paper.recipient.part]}</span>
               <Badges member={paper.recipient} />
             </div>
             <p className="paper-body">{paper.content}</p>

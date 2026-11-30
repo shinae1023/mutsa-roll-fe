@@ -83,7 +83,7 @@ export default function Compose({ authorId, recipientId }: { authorId: number; r
       {back}
       <h1 className="to">
         To. {recipient.name}
-        {recipient.part && <span className="muted"> {PART_LABEL[recipient.part]}</span>} <Badges member={recipient} />
+        <span className="muted"> {PART_LABEL[recipient.part]}</span> <Badges member={recipient} />
       </h1>
       <form onSubmit={submit}>
         <fieldset disabled={sending}>

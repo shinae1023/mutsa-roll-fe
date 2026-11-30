@@ -4,10 +4,7 @@ import { PART_LABEL, PARTS, type Member } from '../types'
 
 export default function People() {
   const { data, error, reload } = useLoad(getRecipients)
-  const groups = [
-    { title: '대표', members: data?.filter((m) => m.part === null) ?? [] },
-    ...PARTS.map((part) => ({ title: PART_LABEL[part], members: data?.filter((m) => m.part === part) ?? [] })),
-  ].filter((group) => group.members.length > 0)
+  const groups = groupRecipients(data ?? [])
 
   return (
     <>
@@ -29,11 +26,25 @@ export default function People() {
   )
 }
 
+/**
+ * The president first, then each part. The president has a part too, but is identified by the flag alone and listed
+ * only once, in a group of their own. Empty groups are left out.
+ */
+export function groupRecipients(members: Member[]): { title: string; members: Member[] }[] {
+  return [
+    { title: '대표', members: members.filter((m) => m.president) },
+    ...PARTS.map((part) => ({
+      title: PART_LABEL[part],
+      members: members.filter((m) => !m.president && m.part === part),
+    })),
+  ].filter((group) => group.members.length > 0)
+}
+
 function NameCard({ member }: { member: Member }) {
   return (
     <a className="name-card" href={`#/write/${member.id}`}>
       <strong>{member.name}</strong>
-      {member.part && <span className="muted-dark">{PART_LABEL[member.part]}</span>}
+      <span className="muted-dark">{PART_LABEL[member.part]}</span>
       <Badges member={member} />
     </a>
   )
