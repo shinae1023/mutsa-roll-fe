@@ -227,6 +227,18 @@ textarea.letter::placeholder { color: currentColor; opacity: 0.6; }
 .count { margin: 8px 0; text-align: center; font-size: 1.15rem; }
 .count strong { color: var(--gold); font-size: 1.6rem; }
 .waiting { margin: 8px 0 12px; text-align: center; font-size: 1.05rem; line-height: 1.6; }
+.countdown { text-align: center; }
+.countdown .waiting { margin-bottom: 4px; }
+.countdown-time {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: 2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+  text-shadow: 0 0 12px rgba(246, 196, 83, 0.45);
+}
+
 /* Narrow enough to look like a tree on a wide screen, wide enough for four cards side by side. */
 .tree { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 360px; margin: 20px auto 0; }
 .tree-star {

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { getTree } from '../api'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { getReveal, getTree } from '../api'
 import { ChristmasTree } from '../ChristmasTree'
 import { Status, useLoad } from '../components'
+import { formatRemaining, formatRevealAt } from '../countdown'
 import { load, save } from '../storage'
 import { STATIONERY, type ReceivedCard } from '../types'
 
@@ -29,20 +30,55 @@ export default function TreeScreen({ memberId }: { memberId: number }) {
       <Status error={error} loading={!data} retry={reload} />
       {data && !data.revealed && (
         <>
-          {/* Nothing here may hint at how many papers arrived: no number, and no placeholder per card. */}
-          <p className="waiting" role="status">
-            공개 시각이 되면 트리가 열려요.
-            <br />
-            그때까지 기다려 주세요!
-          </p>
-          <button type="button" className="button ghost wide" onClick={reload}>
-            새로고침
-          </button>
+          {/* Nothing here may hint at how many papers arrived: no count, and no placeholder per card. */}
+          <Countdown onReveal={reload} />
           <ChristmasTree items={[]} render={() => null} />
         </>
       )}
       {data?.revealed && <OpenTree memberId={memberId} cards={data.cards} />}
     </>
+  )
+}
+
+/**
+ * Time left until the reveal, ticking every second. Counted against the server's clock, so a phone set wrong still
+ * opens at the right moment; at zero it asks for the tree, and the server decides whether it really is open.
+ */
+function Countdown({ onReveal }: { onReveal: () => void }) {
+  const { data } = useLoad(getReveal)
+  const [, tick] = useState(0)
+  const fired = useRef(false)
+
+  // How far the phone's clock is behind the server's, measured when the reveal time arrived.
+  const offset = useMemo(() => (data ? Date.parse(data.now) - Date.now() : 0), [data])
+  const revealAt = data ? Date.parse(data.revealAt) : null
+  const remaining = revealAt === null ? null : revealAt - (Date.now() + offset)
+
+  useEffect(() => {
+    const timer = setInterval(() => tick((n) => n + 1), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    if (remaining !== null && remaining <= 0 && !fired.current) {
+      fired.current = true
+      onReveal()
+    }
+  }, [remaining, onReveal])
+
+  return (
+    <div className="countdown" role="status">
+      {revealAt === null ? (
+        <p className="waiting">공개 시각이 되면 트리가 열려요.</p>
+      ) : (
+        <>
+          <p className="waiting">{formatRevealAt(new Date(revealAt))}에 트리가 열려요</p>
+          <p className="countdown-time" aria-label="공개까지 남은 시간">
+            {remaining! > 0 ? formatRemaining(remaining!) : '곧 열려요!'}
+          </p>
+        </>
+      )}
+    </div>
   )
 }
 

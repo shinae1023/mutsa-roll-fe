@@ -115,6 +115,9 @@ export const getRecipients = () => call<Member[]>('/api/recipients')
 export const writePaper = (request: WriteRequest) => call<WrittenPaper>('/api/rolling-papers', request)
 export const getMyPapers = () => call<MyPaper[]>('/api/rolling-papers/mine')
 
+/** When the cards open, and the server's clock now, so the countdown is right even on a phone whose clock is off. */
+export const getReveal = () => call<{ revealAt: string; now: string }>('/api/reveal')
+
 /** Before the reveal the recipient learns nothing about their tree, not even how many papers it holds. */
 export type Tree = { revealed: true; cards: ReceivedCard[] } | { revealed: false }
 
