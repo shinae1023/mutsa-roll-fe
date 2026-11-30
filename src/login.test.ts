@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, changeCode, getSession, login, SESSION_KEY } from './api'
+import { ApiError, changeCode, errorMessage, getSession, login, SESSION_KEY } from './api'
 import { confirmProblem, entryCodeProblem, isValidEntryCode } from './entryCode'
 import { removeByPrefix, save } from './storage'
 
@@ -84,5 +84,14 @@ describe('logging in and changing the given code', () => {
     fetchMock.mockResolvedValueOnce(reply(403, { error: 'Forbidden', message: 'No message available' }))
     await expect(changeCode('271828')).rejects.toMatchObject({ status: 403, reason: undefined })
     expect(getSession()).toEqual(session)
+  })
+})
+
+describe('too many tries', () => {
+  it("shows the server's wait message, or a general one", () => {
+    expect(errorMessage(new ApiError(429, '입장코드를 너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요.'))).toBe(
+      '입장코드를 너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요.',
+    )
+    expect(errorMessage(new ApiError(429))).toBe('시도가 너무 많아요. 잠시 후 다시 해 주세요.')
   })
 })

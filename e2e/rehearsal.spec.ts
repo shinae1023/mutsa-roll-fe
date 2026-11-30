@@ -197,6 +197,14 @@ async function changeGivenCode(browser: Browser, use: object, shot: (page: Page,
   await fillLogin(page, MEMBER.name, GIVEN_CODE)
   await expect(page.getByRole('alert')).toHaveText('이름 또는 입장코드가 올바르지 않아요.')
   await expect(heading).toHaveCount(0)
+  // Guessing is stopped: after 5 wrong codes for one name, even the right code waits. (이디자 is not used elsewhere.)
+  for (let i = 0; i < 5; i++) {
+    await fillLogin(page, '이디자', `10000${i}`)
+    await expect(page.getByRole('alert')).toHaveText('이름 또는 입장코드가 올바르지 않아요.')
+  }
+  await fillLogin(page, '이디자', 'SAMPLE-9TNV4CJE')
+  await expect(page.getByRole('alert')).toHaveText('입장코드를 너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요.')
+  await checkLayout(page, 'login locked')
   // The new one goes straight in, even after a reload.
   await fillLogin(page, MEMBER.name, NEW_CODE)
   await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
