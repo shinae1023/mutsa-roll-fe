@@ -1,6 +1,6 @@
 import { getRecipients } from '../api'
 import { Badges, Status, useLoad } from '../components'
-import { PART_LABEL, PARTS, type Member } from '../types'
+import { PART_LABEL, type Member } from '../types'
 
 export default function People() {
   const { data, error, reload } = useLoad(getRecipients)
@@ -27,16 +27,14 @@ export default function People() {
 }
 
 /**
- * The president first, then each part. The president has a part too, but is identified by the flag alone and listed
- * only once, in a group of their own. Empty groups are left out.
+ * Two groups: 운영진 (the president first, then the part staff) and 아기사자 (everyone else). Within a group, members
+ * keep the server's order, by part and then name. Each member is listed once; empty groups are left out.
  */
 export function groupRecipients(members: Member[]): { title: string; members: Member[] }[] {
+  const staff = members.filter((m) => m.staff || m.president)
   return [
-    { title: '대표', members: members.filter((m) => m.president) },
-    ...PARTS.map((part) => ({
-      title: PART_LABEL[part],
-      members: members.filter((m) => !m.president && m.part === part),
-    })),
+    { title: '운영진', members: [...staff.filter((m) => m.president), ...staff.filter((m) => !m.president)] },
+    { title: '아기사자', members: members.filter((m) => !m.staff && !m.president) },
   ].filter((group) => group.members.length > 0)
 }
 
