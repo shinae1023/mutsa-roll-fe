@@ -68,7 +68,9 @@ describe('name card groups', () => {
 describe('talking to the server', () => {
   const fetchMock = vi.fn<typeof fetch>()
   const draft = { content: '메리', stationery: 'HOLLY' as const, anonymous: true }
-  const sentKeys = () => fetchMock.mock.calls.map((c) => JSON.parse(c[1]!.body as string).submissionKey)
+  // Only the writes: after a success the app also reloads the list of my papers, a request without a body.
+  const sentKeys = () =>
+    fetchMock.mock.calls.filter((c) => c[1]?.body).map((c) => JSON.parse(c[1]!.body as string).submissionKey)
   const submit = () => submitDraft(1, 2, { ...loadDraft(1, 2), ...draft })
 
   beforeEach(() => {

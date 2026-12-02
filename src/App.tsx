@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react'
-import { clearSession, getSession, SESSION_KEY, setSessionEndHandler, type Session } from './api'
+import {
+  clearSession,
+  fetchFresh,
+  forgetAnswers,
+  getMyPapers,
+  getRecipients,
+  getReveal,
+  getSession,
+  getTree,
+  SESSION_KEY,
+  setSessionEndHandler,
+  type Session,
+} from './api'
 import { Badges } from './components'
 import { clearAllDrafts } from './draft'
 import ChangeCode from './screens/ChangeCode'
@@ -45,11 +57,21 @@ export default function App() {
     setSessionEndHandler(() => setSession(null))
     // Another tab logged in or out.
     const sync = (event: StorageEvent) => {
-      if (event.key === SESSION_KEY || event.key === null) setSession(getSession())
+      if (event.key === SESSION_KEY || event.key === null) {
+        forgetAnswers()
+        setSession(getSession())
+      }
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [])
+
+  // Fetch every tab's data in parallel once in, so the first switch to each tab does not wait for the server either.
+  const ready = session !== null && !session.mustChangeCode
+  useEffect(() => {
+    if (!ready) return
+    for (const fetcher of [getRecipients, getMyPapers, getTree, getReveal]) void fetchFresh<unknown>(fetcher).catch(() => {})
+  }, [ready, session?.refreshToken])
 
   return (
     <>

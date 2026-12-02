@@ -30,8 +30,45 @@ export function setSessionEndHandler(handler: () => void): void {
 }
 
 export function clearSession(): void {
+  forgetAnswers()
   remove(SESSION_KEY)
   onSessionEnd()
+}
+
+/**
+ * The last answer of each loader (getRecipients, getMyPapers, ...), so that going back to a tab shows it at once while
+ * a fresh copy loads. Kept in memory only, and only for the session that fetched it.
+ */
+const answers = new Map<() => Promise<unknown>, unknown>()
+const inFlight = new Map<() => Promise<unknown>, Promise<unknown>>()
+let generation = 0
+
+export function cachedAnswer<T>(fetcher: () => Promise<T>): T | undefined {
+  return answers.get(fetcher) as T | undefined
+}
+
+/** Fetches anew and remembers the answer; screens asking at the same time share one request. */
+export function fetchFresh<T>(fetcher: () => Promise<T>): Promise<T> {
+  const pending = inFlight.get(fetcher) as Promise<T> | undefined
+  if (pending) return pending
+  const asked = generation
+  const request = fetcher()
+    .then((answer) => {
+      // A logout or another login meanwhile: this answer belongs to nobody now.
+      if (asked === generation) answers.set(fetcher, answer)
+      return answer
+    })
+    .finally(() => {
+      if (inFlight.get(fetcher) === request) inFlight.delete(fetcher)
+    })
+  inFlight.set(fetcher, request)
+  return request
+}
+
+export function forgetAnswers(): void {
+  generation++
+  answers.clear()
+  inFlight.clear()
 }
 
 async function send(path: string, init: { body?: unknown; token?: string } = {}): Promise<Response> {
@@ -86,6 +123,7 @@ async function json<T>(response: Response): Promise<T> {
 
 export async function login(name: string, entryCode: string): Promise<Session> {
   const session = await json<Session>(await send('/api/auth/login', { body: { name, entryCode } }))
+  forgetAnswers()
   save(SESSION_KEY, session)
   return session
 }
@@ -133,6 +171,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
  */
 export async function changeCode(newCode: string): Promise<Session> {
   const session = await call<Session>('/api/auth/change-code', { newCode })
+  forgetAnswers()
   save(SESSION_KEY, session)
   return session
 }
@@ -146,7 +185,13 @@ export interface WriteRequest {
 }
 
 export const getRecipients = () => call<Member[]>('/api/recipients')
-export const writePaper = (request: WriteRequest) => call<WrittenPaper>('/api/rolling-papers', request)
+export async function writePaper(request: WriteRequest): Promise<WrittenPaper> {
+  const written = await call<WrittenPaper>('/api/rolling-papers', request)
+  // The list of my papers is out of date now; load it right away for the screen that comes next.
+  answers.delete(getMyPapers)
+  void fetchFresh(getMyPapers).catch(() => {})
+  return written
+}
 export const getMyPapers = () => call<MyPaper[]>('/api/rolling-papers/mine')
 
 /** When the cards open, and the server's clock now, so the countdown is right even on a phone whose clock is off. */
