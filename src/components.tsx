@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { errorMessage } from './api'
+import { cachedAnswer, errorMessage, fetchFresh } from './api'
 import type { Member } from './types'
 
 export function Badges({ member }: { member: Member }) {
@@ -8,13 +8,16 @@ export function Badges({ member }: { member: Member }) {
   return null
 }
 
-/** Loads on mount; reload() fetches again and keeps showing the previous data meanwhile. */
+/**
+ * Loads on mount; reload() fetches again and keeps showing the previous data meanwhile. A screen opened again starts
+ * from what it showed last time (see cachedAnswer), so switching tabs does not wait for the server.
+ */
 export function useLoad<T>(fetcher: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null)
+  const [data, setData] = useState<T | null>(() => cachedAnswer(fetcher) ?? null)
   const [error, setError] = useState<string | null>(null)
   const reload = useCallback(
     () =>
-      fetcher().then(
+      fetchFresh(fetcher).then(
         (result) => {
           setData(result)
           setError(null)
