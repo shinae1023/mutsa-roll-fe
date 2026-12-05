@@ -37,13 +37,16 @@ function Gradient({ id, stops, x2 = 0, y2 = 1, x1 = 0, y1 = 0 }: { id: string; s
   )
 }
 
-/** One loop of the bow: its satin body, the shadowed ribbon coming back underneath, the dark inside, the light. */
+/**
+ * One loop of the bow: its satin body with the middle left open (the envelope and the band show through), the shadowed
+ * ribbon coming back underneath, a dark rim round the opening, the light.
+ */
 function Loop({ className, body, under, inside, light, glow }: { className: string; body: string; under: string; inside: string; light: string; glow: string }) {
   return (
     <g className={`rp-loop ${className}`}>
-      <path d={body} fill="url(#rp-red-loop)" />
+      <path d={`${body} ${inside}`} fill="url(#rp-red-loop)" fillRule="evenodd" />
       <path d={under} fill="#6e080d" opacity="0.5" />
-      <path d={inside} fill="url(#rp-red-inside)" />
+      <path d={inside} fill="none" stroke="#4a0408" strokeWidth="1.6" opacity="0.75" />
       <path d={light} fill="none" stroke="#ffc9c1" strokeWidth="3.2" strokeLinecap="round" opacity="0.65" />
       <path d={glow} fill="none" stroke="#fff4f1" strokeWidth="1.1" strokeLinecap="round" opacity="0.8" />
     </g>
@@ -52,7 +55,7 @@ function Loop({ className, body, under, inside, light, glow }: { className: stri
 
 /**
  * The gift ribbon round the envelope, a classic glossy red satin bow: one band across with a soft shadow on the
- * paper, two big loops flaring up from an open middle, and two long swallowtail tails
+ * paper, two big loops flaring up, a tight little knot, and two long swallowtail tails
  * with a twist, a gold medallion with the lion hanging between them. Each part is its own group, so that 확인하기 can
  * untie it (see arrival.css).
  */
@@ -65,10 +68,9 @@ export function Ribbon() {
         <Gradient id="rp-red-tail" stops={SATIN} x2={1} y2={0.3} />
         <Gradient id="rp-red-loop" stops={LOOP} x1={0.3} x2={0.45} />
         <Gradient id="rp-red-back" stops={BACK} x2={1} y2={1} />
-        <radialGradient id="rp-red-inside" cx="0.4" cy="0.45" r="0.7">
-          <stop offset="0" stopColor="#3a0306" />
-          <stop offset="0.65" stopColor="#6a070c" />
-          <stop offset="1" stopColor="#9c121a" />
+        <radialGradient id="rp-knot-shade" cx="0.5" cy="0.5" r="0.62">
+          <stop offset="0.5" stopColor="#3a0306" stopOpacity="0" />
+          <stop offset="1" stopColor="#3a0306" stopOpacity="0.6" />
         </radialGradient>
         <radialGradient id="rp-medal" cx="0.38" cy="0.32" r="0.75">
           <stop offset="0" stopColor="#fff6d6" />
@@ -141,6 +143,13 @@ export function Ribbon() {
           glow="M164 96C180 83 197 74 213 73"
         />
 
+        <g className="rp-knot">
+          {/* A tight little cylinder of ribbon, pinched at top and bottom. */}
+          <path d="M143 102C147 100 153 100 157 102C159 107 159 118 157 123C153 125 147 125 143 123C141 118 141 107 143 102Z" fill="url(#rp-red-across)" />
+          <path d="M143 102C147 100 153 100 157 102C159 107 159 118 157 123C153 125 147 125 143 123C141 118 141 107 143 102Z" fill="url(#rp-knot-shade)" />
+          <path d="M143.4 103.8C147.6 106 152.4 106 156.6 103.8M143.4 121.4C147.6 119.2 152.4 119.2 156.6 121.4" fill="none" stroke="#3a0306" strokeWidth="0.9" opacity="0.6" />
+          <path d="M150.4 105.5V119.5" stroke="#fff1ee" strokeWidth="1.5" strokeLinecap="round" opacity="0.7" />
+        </g>
       </g>
 
       {/* A glint or two of light on the satin. */}
