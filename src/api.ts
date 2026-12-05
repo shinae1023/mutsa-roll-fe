@@ -81,6 +81,22 @@ export function refreshAnswers(...fetchers: (() => Promise<unknown>)[]): void {
   }
 }
 
+/**
+ * After writing a letter: shows it at the top of the remembered list right away, then loads the list again in the
+ * background, so the screen that comes next does not wait for the server. Without a remembered list, loads it anew.
+ */
+function addToAnswer<T extends { id: string }>(fetcher: () => Promise<T[]>, item: T | undefined): void {
+  const list = answers.get(fetcher) as T[] | undefined
+  if (!list || !item) {
+    refreshAnswers(fetcher)
+    return
+  }
+  inFlight.delete(fetcher)
+  versions.set(fetcher, (versions.get(fetcher) ?? 0) + 1)
+  answers.set(fetcher, [item, ...list.filter((old) => old.id !== item.id)])
+  void fetchFresh(fetcher).catch(() => {})
+}
+
 export function forgetAnswers(): void {
   generation++
   answers.clear()
@@ -207,8 +223,9 @@ export interface WriteRequest {
 export const getRecipients = () => call<Member[]>('/api/recipients')
 export async function writePaper(request: WriteRequest): Promise<WrittenPaper> {
   const written = await call<WrittenPaper>('/api/rolling-papers', request)
-  // The list of my papers is out of date now.
-  refreshAnswers(getMyPapers)
+  const recipient = cachedAnswer(getRecipients)?.find((m) => m.id === written.recipientId)
+  const { recipientId: _, ...paper } = written
+  addToAnswer(getMyPapers, recipient && { ...paper, recipient, createdAt: new Date().toISOString() })
   return written
 }
 export const getMyPapers = () => call<MyPaper[]>('/api/rolling-papers/mine')
@@ -218,7 +235,7 @@ export type PublicLetterRequest = Omit<WriteRequest, 'recipientId'>
 /** A letter to everyone, hung on the public tree; same rules (and the same submission key idea) as a paper. */
 export async function writePublicLetter(request: PublicLetterRequest): Promise<PublicLetter> {
   const written = await call<PublicLetter>('/api/public-letters', request)
-  refreshAnswers(getMyPublicLetters)
+  addToAnswer(getMyPublicLetters, { ...written, createdAt: new Date().toISOString() })
   return written
 }
 export const getMyPublicLetters = () => call<MyPublicLetter[]>('/api/public-letters/mine')

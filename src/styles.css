@@ -368,3 +368,4 @@ button.hung:not(.opened) span { display: inline-block; animation: sway 1.5s ease
 .share-box { display: grid; gap: 6px; }
 .share-note { margin: 0; font-size: 0.8rem; line-height: 1.45; }
 .share-error { margin: 0; padding: 6px 10px; border-radius: 10px; background: #6d201a; color: #fff; font-size: 0.85rem; }
+.button.more { width: 100%; margin-top: 14px; }

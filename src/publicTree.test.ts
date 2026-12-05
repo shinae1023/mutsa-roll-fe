@@ -7,11 +7,14 @@ import {
   getMyPapers,
   getMyPublicLetters,
   getPublicTree,
+  getRecipients,
   getTree,
   refreshAnswers,
   SESSION_KEY,
   setCardShared,
   shareErrorMessage,
+  writePaper,
+  writePublicLetter,
 } from './api'
 import { loadDraft, saveDraft, submitDraft } from './draft'
 import { fromLabel, mergeMyLetters, publicCardLabels } from './letters'
@@ -181,6 +184,39 @@ describe('the public tree on the server', () => {
     // Done with that draft only; the one to 박프론 stays.
     expect(loadDraft(1, 'all').content).toBe('')
     expect(loadDraft(1, 2).content).toBe('박프론에게')
+  })
+
+  it('puts a letter just written at the top of my remembered lists at once, before the server answers again', async () => {
+    const recipient = { id: 2, name: '박프론', part: 'FRONTEND', staff: true, president: false }
+    const older = { id: 'p0', recipient, content: '예전 편지', stationery: 'HOLLY', anonymous: false, createdAt: '2026-12-01T00:00:00Z' }
+    let release: () => void = () => {}
+    const slowMine = new Promise<void>((resolve) => (release = resolve))
+    let mineCalls = 0
+    fetchMock.mockImplementation(async (url, init) => {
+      const key = `${init?.method ?? 'GET'} ${url}`
+      if (key === 'GET /api/rolling-papers/mine') {
+        if (++mineCalls > 1) await slowMine
+        return reply(200, [older])
+      }
+      if (key === 'GET /api/recipients') return reply(200, [recipient])
+      if (key === 'POST /api/rolling-papers')
+        return reply(201, { id: 'p1', recipientId: 2, content: '새 편지', stationery: 'SNOWY_NIGHT', anonymous: true })
+      if (key === 'POST /api/public-letters')
+        return reply(201, { id: 'l1', content: '트리에', stationery: 'HOLLY', anonymous: false })
+      return reply(200, [])
+    })
+    await fetchFresh(getRecipients)
+    await fetchFresh(getMyPapers)
+    await fetchFresh(getMyPublicLetters)
+
+    await writePaper({ submissionKey: 'k', recipientId: 2, content: '새 편지', stationery: 'SNOWY_NIGHT', anonymous: true })
+    // The server's list is still on its way, but the new paper is already there, with its recipient's card.
+    expect(cachedAnswer(getMyPapers)?.map((p) => p.id)).toEqual(['p1', 'p0'])
+    expect(cachedAnswer(getMyPapers)?.[0]).toMatchObject({ recipient, content: '새 편지', anonymous: true })
+    release()
+
+    await writePublicLetter({ submissionKey: 'k2', content: '트리에', stationery: 'HOLLY', anonymous: false })
+    expect(cachedAnswer(getMyPublicLetters)?.[0]).toMatchObject({ id: 'l1', content: '트리에' })
   })
 
   it('a refusal after the reveal is 작성이 마감되었어요, and the key is kept for a resend', async () => {
