@@ -32,7 +32,7 @@ export const CLUB_NAME = '멋쟁이사자처럼 홍익대'
 /** 오프닝 숫자들. */
 export const STATS = {
   /** 올해 모인 횟수. */
-  meetings: 18,
+  meetings: 19,
   /** 올해 들어온 아기사자 수. */
   babyLions: 29,
   /** 올해 남긴 커밋 수. (모르게 되면 null: "커밋 수백 개를 남겼어요" 라고 보여 줘요.) */
@@ -106,3 +106,6 @@ export const EVENTS: ReportEvent[] = [
     captions: ['한 해의 결실을 보여준 날 🏆', '무대 위의 우리, 멋있었어요', '박수 소리가 아직도 들려요 👏', '고생 많았어요, 모두들 🦁'],
   },
 ]
+
+/** 엔딩 크레딧의 '함께한 순간들'에만 이어서 나오는 행사 (추억 카드는 없어요). EVENTS 다음에 차례대로. */
+export const CREDIT_EXTRAS: { title: string; date: string }[] = [{ title: '종무식', date: '2026-12-17' }]
