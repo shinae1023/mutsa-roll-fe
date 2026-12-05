@@ -27,7 +27,7 @@ export interface ReportEvent {
 }
 
 export const REPORT_YEAR = 2026
-export const CLUB_NAME = '멋쟁이사자처럼 홍익대'
+export const CLUB_NAME = '멋쟁이사자처럼 홍익대학교'
 
 /** 오프닝 숫자들. */
 export const STATS = {

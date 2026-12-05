@@ -1048,7 +1048,7 @@ test('the year-end report arrives once after the first login, plays through, and
 
     await expect(ending).toBeVisible()
     const roll = ending.locator('.rp-roll')
-    await expect(roll).toContainText('멋쟁이사자처럼 홍익대')
+    await expect(roll).toContainText('멋쟁이사자처럼 홍익대학교')
     for (const name of [PRESIDENT.name, STAFF.name, '이디자', '최백엔', MEMBER.name]) await expect(roll).toContainText(name)
     await expect(roll).not.toContainText('테스트')
     // The moments of the year, ending with 종무식 (in the credits only).
