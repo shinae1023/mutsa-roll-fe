@@ -17,3 +17,15 @@ export function CloseButton({ label, onClick, className }: { label: string; onCl
     </button>
   )
 }
+
+/** A ring of sparkles bursting out of the middle of its parent, after delay ms (see .rp-burst). */
+export function Burst({ delay = 0, reach = 90, rays = 12, className }: { delay?: number; reach?: number; rays?: number; className?: string }) {
+  return (
+    <span className={`rp-burst ${className ?? ''}`} style={vars({ '--burst-delay': `${delay}ms`, '--reach': `${reach}px` })} aria-hidden="true">
+      <span className="rp-burst-ring" />
+      {Array.from({ length: rays }, (_, i) => (
+        <span key={i} className="rp-burst-ray" style={vars({ '--a': `${(i / rays) * 360 + (i % 2) * 8}deg` })} />
+      ))}
+    </span>
+  )
+}
