@@ -52,7 +52,7 @@ function Loop({ className, body, under, inside, light, glow }: { className: stri
 
 /**
  * The gift ribbon round the envelope, a classic glossy red satin bow: one band across with a soft shadow on the
- * paper, two big loops flaring up and two smaller ones in front, a tight little knot, and two long swallowtail tails
+ * paper, two big loops flaring up and two smaller ones in front meeting in the middle, and two long swallowtail tails
  * with a twist, a gold medallion with the lion hanging between them. Each part is its own group, so that 확인하기 can
  * untie it (see arrival.css).
  */
@@ -69,10 +69,6 @@ export function Ribbon() {
           <stop offset="0" stopColor="#3a0306" />
           <stop offset="0.65" stopColor="#6a070c" />
           <stop offset="1" stopColor="#9c121a" />
-        </radialGradient>
-        <radialGradient id="rp-knot-shade" cx="0.5" cy="0.5" r="0.62">
-          <stop offset="0.5" stopColor="#3a0306" stopOpacity="0" />
-          <stop offset="1" stopColor="#3a0306" stopOpacity="0.6" />
         </radialGradient>
         <radialGradient id="rp-medal" cx="0.38" cy="0.32" r="0.75">
           <stop offset="0" stopColor="#fff6d6" />
@@ -161,13 +157,6 @@ export function Ribbon() {
           glow="M162 106C172 101 183 99 192 100"
         />
 
-        <g className="rp-knot">
-          {/* A tight little cylinder of ribbon, pinched at top and bottom. */}
-          <path d="M143 102C147 100 153 100 157 102C159 107 159 118 157 123C153 125 147 125 143 123C141 118 141 107 143 102Z" fill="url(#rp-red-across)" />
-          <path d="M143 102C147 100 153 100 157 102C159 107 159 118 157 123C153 125 147 125 143 123C141 118 141 107 143 102Z" fill="url(#rp-knot-shade)" />
-          <path d="M143.4 103.8C147.6 106 152.4 106 156.6 103.8M143.4 121.4C147.6 119.2 152.4 119.2 156.6 121.4" fill="none" stroke="#3a0306" strokeWidth="0.9" opacity="0.6" />
-          <path d="M150.4 105.5V119.5" stroke="#fff1ee" strokeWidth="1.5" strokeLinecap="round" opacity="0.7" />
-        </g>
       </g>
 
       {/* A glint or two of light on the satin. */}
