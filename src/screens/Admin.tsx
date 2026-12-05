@@ -14,7 +14,7 @@ export default function Admin() {
   return (
     <>
       <h1>⚙️ 트리 공개 시각</h1>
-      <p className="muted center intro">대표만 보는 화면이에요. 바꾸면 모두의 트리에 바로 적용돼요.</p>
+      <p className="muted intro">대표만 보는 화면이에요. 바꾸면 모두의 트리에 바로 적용돼요.</p>
       <Status error={error} loading={!setting} retry={reload} />
       {setting && (
         <>

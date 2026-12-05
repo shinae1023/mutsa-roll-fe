@@ -1,0 +1,167 @@
+/* 2026 멋사 연말 보고서: the memories list. */
+
+/* ── Memories ───────────────────────────────────────────────────────────── */
+
+.rp-memories {
+  background:
+    radial-gradient(120% 60% at 50% 0%, #5c0f2499, transparent 70%),
+    radial-gradient(90% 50% at 100% 100%, #0f5a4366, transparent 70%),
+    var(--rp-midnight);
+}
+/* Coming in from the opening: a band of warm light passes over the whole list once. */
+.rp-memories.is-entering::after {
+  content: '';
+  position: absolute;
+  inset: -10% -60%;
+  z-index: 4;
+  background: linear-gradient(100deg, transparent 35%, #ffe9b033 47%, #fff6dc55 50%, #ffe9b033 53%, transparent 65%);
+  pointer-events: none;
+  animation: rp-sweep 1100ms 120ms cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+.rp-list-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  /* Below the string of lights. */
+  padding: calc(env(safe-area-inset-top) + 30px) max(12px, env(safe-area-inset-right)) 8px 0;
+  background: linear-gradient(#0a1030, #0a1030cc 60%, transparent);
+  pointer-events: none;
+}
+.rp-list-bar button { pointer-events: auto; }
+.rp-list {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding: calc(env(safe-area-inset-top) + 88px) 0 16px;
+  padding: calc(env(safe-area-inset-top) + 76px) max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px)
+    max(16px, env(safe-area-inset-left));
+}
+.rp-list-head { padding: 0 4px 4px; }
+.rp-list-head .rp-kicker { color: var(--rp-champagne); }
+.rp-list-title { position: relative; display: inline-flex; align-items: center; gap: 10px; margin-top: 2px; }
+.rp-list-head h2 {
+  margin: 0;
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 1.15;
+  filter: drop-shadow(0 0 14px #f3dc9b55);
+}
+.rp-list-star { color: var(--rp-champagne); line-height: 1; animation: rp-star-twinkle 2.4s var(--tw, 0s) ease-in-out infinite; }
+.rp-list-star.a { font-size: 1.2rem; }
+.rp-list-star.b { font-size: 0.9rem; --tw: 0.8s; align-self: flex-start; }
+.rp-list-star.c { position: absolute; right: -14px; bottom: -6px; font-size: 0.7rem; --tw: 1.5s; }
+@keyframes rp-star-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(20deg); }
+}
+.rp-cards { display: grid; gap: 18px; margin: 14px 0 0; padding: 0; list-style: none; }
+.is-entering .rp-cards li { animation: rp-card-in 750ms calc(var(--n) * 90ms + 80ms) cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes rp-card-in { from { opacity: 0; transform: translateY(60px) scale(0.94); } }
+.rp-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 78vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border: 0;
+  border-radius: 26px;
+  background: linear-gradient(160deg, var(--c2), var(--c1));
+  /* A thin gold frame, with a soft warm glow. */
+  box-shadow:
+    0 0 0 1.5px #e8c87a,
+    0 0 22px #f3dc9b2e,
+    0 18px 40px #000a;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  will-change: transform;
+}
+.rp-card-photo { position: absolute; left: 0; right: 0; top: -8%; height: 116%; will-change: transform; }
+.rp-card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rp-card-shade { position: absolute; inset: 0; background: linear-gradient(to top, #000000d9 0%, #00000070 34%, transparent 62%); }
+/* A hairline inner frame, like a photo mount. */
+.rp-card-frame {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid #f3dc9b73;
+  border-radius: 19px;
+  pointer-events: none;
+}
+/* The card in the middle catches the light once. */
+.rp-card-shine {
+  position: absolute;
+  inset: -20% -70%;
+  background: linear-gradient(100deg, transparent 40%, #fff3cf26 47%, #fffaf066 50%, #fff3cf26 53%, transparent 60%);
+  transform: translateX(-130%) skewX(-18deg);
+  pointer-events: none;
+}
+.rp-card[data-center='true'] .rp-card-shine { animation: rp-sweep 1200ms 80ms cubic-bezier(0.4, 0, 0.3, 1) both; }
+.rp-card-star {
+  align-self: flex-start;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: var(--rp-champagne);
+  text-shadow: 0 0 10px #f3dc9bcc;
+  opacity: 0;
+  transform: scale(0.3) rotate(-90deg);
+  transition: opacity 400ms ease 200ms, transform 700ms cubic-bezier(0.2, 1.4, 0.4, 1) 200ms;
+}
+.rp-card.is-in .rp-card-star { opacity: 1; transform: none; }
+.rp-card-text { position: absolute; left: 20px; right: 84px; bottom: 20px; display: flex; flex-direction: column; gap: 6px; }
+.rp-card-title {
+  font-size: clamp(1.5rem, 8.6cqw, 2.15rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 14px #0008;
+}
+.rp-card-title .rp-letter {
+  opacity: 0;
+  transform: translateY(0.7em);
+  transition:
+    transform 650ms cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--i) * var(--step)),
+    opacity 450ms ease calc(var(--i) * var(--step));
+}
+.rp-card.is-in .rp-letter { opacity: 1; transform: none; }
+.rp-card-date { font-size: 0.92rem; font-weight: 700; color: var(--rp-champagne); text-shadow: 0 1px 8px #000a; }
+.rp-play {
+  position: absolute;
+  right: 18px;
+  bottom: 20px;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding-left: 4px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fff4d2, #e8c87a 55%, #b8893a);
+  box-shadow:
+    0 0 0 1px #fff6dc99 inset,
+    0 0 18px #f3dc9b66,
+    0 6px 20px #0007;
+  color: #3a2608;
+  font-size: 1.15rem;
+}
+.rp-card:active .rp-play { transform: scale(0.9); }
+.rp-to-ending { margin-top: 26px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-card-title .rp-letter { opacity: 1; transform: none; }
+  .rp-card { will-change: auto; }
+  .rp-card-star { opacity: 1; transform: none; }
+  .rp-memories.is-entering::after,
+  .rp-card-shine { display: none; }
+  .rp-list-star { animation: none; opacity: 1; }
+}

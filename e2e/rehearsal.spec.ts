@@ -172,6 +172,18 @@ async function fakeShare(page: Page, share: boolean) {
 
 const sharedFiles = (page: Page) => page.evaluate(() => (window as unknown as { shared: Shared[] }).shared)
 
+/** The year-end report, which arrives over the app on a member's first login on a phone. */
+const REPORT = '2026 멋사 연말 보고서'
+const REPORT_ARRIVED = '📮 2026 멋사 연말 보고서가 도착했어요'
+
+/** Tests about other things put the report off, as anyone may ("나중에 볼게요"); it does not come back on its own. */
+async function skipReport(page: Page) {
+  const report = page.getByRole('dialog', { name: REPORT })
+  await expect(report.getByRole('heading', { name: REPORT_ARRIVED })).toBeVisible()
+  await report.getByRole('button', { name: '나중에 볼게요' }).tap()
+  await expect(report).toHaveCount(0)
+}
+
 async function fillLogin(page: Page, name: string, code: string) {
   await page.getByLabel('이름').fill(name)
   await page.getByLabel('입장코드').fill(code)
@@ -195,6 +207,7 @@ async function openPhone(browser: Browser, use: object, who: typeof MEMBER) {
   await expect(page.getByText(LOGIN_HINT)).toBeVisible()
   await checkLayout(page, 'login')
   await fillLogin(page, who.name, who.code)
+  await skipReport(page)
   await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '입장코드 바꾸기' })).toHaveCount(0)
   return {
@@ -259,6 +272,8 @@ async function changeGivenCode(browser: Browser, use: object, shot: (page: Page,
   await shot(page, '아기사자-0-change-code')
   await change.tap()
 
+  // Only now, in the app, does the year-end report arrive.
+  await skipReport(page)
   await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
   await expect(page.getByRole('status')).toHaveText(/입장코드를 바꿨어요/)
   await checkLayout(page, 'code changed')
@@ -902,4 +917,195 @@ test('a phone left on the locked tree opens it by itself at the reveal, with the
   await expect(s.locator('.reveal-message')).toHaveCount(0)
   await expect(s.getByTestId('christmas-tree')).toHaveClass(/lights-on/)
   await staff.close()
+})
+
+test('the year-end report arrives once after the first login, plays through, and comes back from the top bar', async ({ browser, contextOptions, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL, locale }, info) => {
+  const phone = { ...contextOptions, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL, locale }
+  const shot = (page: Page, name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) })
+  // Before the reveal: the last button leads to writing.
+  await startServer(new Date(Date.now() + 3600_000).toISOString())
+
+  const context = await browser.newContext(phone)
+  const page = await context.newPage()
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  // The real roster has a test account; like the 편지 쓰기 tab, the credits leave it out.
+  await page.route('**/api/recipients', async (route) => {
+    const response = await route.fetch()
+    const members = (await response.json()) as object[]
+    await route.fulfill({ response, json: [...members, { id: 999, name: '테스트', part: 'FRONTEND', staff: false, president: false }] })
+  })
+
+  const report = page.getByRole('dialog', { name: REPORT })
+  const arrived = report.getByRole('heading', { name: REPORT_ARRIVED })
+  const text = report.getByTestId('story-text')
+  // The story on screen, with the index of its slide (no progress bars are shown).
+  const slides = report.getByTestId('story')
+  const memories = report.getByRole('heading', { name: '추억', exact: true })
+
+  await test.step('도착: 입장코드를 바꾼 뒤에야 봉투가 도착', async () => {
+    await page.goto('/')
+    await fillLogin(page, MEMBER.name, GIVEN_CODE)
+    await expect(page.getByRole('heading', { name: '입장코드 바꾸기' })).toBeVisible()
+    await expect(report).toHaveCount(0)
+    await page.getByLabel('새 코드', { exact: true }).fill(NEW_CODE)
+    await page.getByLabel('새 코드 확인').fill(NEW_CODE)
+    await page.getByRole('button', { name: '이 코드로 바꾸기' }).tap()
+
+    await expect(arrived).toBeVisible()
+    await expect(report.getByRole('button', { name: '나중에 볼게요' })).toBeVisible()
+    await checkLayout(page, 'report arrival')
+    await shot(page, 'report-1-arrival')
+  })
+
+  await test.step('오프닝: 숫자 슬라이드를 탭으로 넘기기', async () => {
+    await report.getByRole('button', { name: '확인하기' }).tap()
+    await expect(text).toHaveText('올해 우리는')
+    await expect(slides).toHaveAttribute('data-count', '5')
+    // No bar-like progress strip at the top any more.
+    await expect(report.locator('.rp-bars, .rp-bar')).toHaveCount(0)
+    await report.getByRole('button', { name: '다음 장면' }).tap()
+    await expect(text).toHaveText('29명의 아기사자가 들어왔고')
+    await expect(slides).toHaveAttribute('data-current', '1')
+    await report.getByRole('button', { name: '다음 장면' }).tap()
+    await expect(text).toHaveText('19번 모였고')
+    await report.getByRole('button', { name: '이전 장면' }).tap()
+    await expect(text).toHaveText('29명의 아기사자가 들어왔고')
+    await report.getByRole('button', { name: '다음 장면' }).tap()
+    await expect(text).toHaveText('19번 모였고')
+    await report.getByRole('button', { name: '다음 장면' }).tap()
+    await expect(text).toHaveText('커밋 5,727개를 남겼어요')
+    // Counted up from 0 to the real number.
+    await expect(report.locator('.rp-big')).toHaveText('5,727')
+    await checkLayout(page, 'report opening')
+    await shot(page, 'report-2-opening')
+    // Tap on (or let it move on by itself) to the memories.
+    for (let i = 0; i < 8 && !(await memories.isVisible()); i++) {
+      await report.getByRole('button', { name: '다음 장면' }).tap({ timeout: 4000 }).catch(() => {})
+    }
+    await expect(memories).toBeVisible()
+  })
+
+  const titles = ['아기사자 OT', 'MT', '애거돈', '중앙해커톤', '신촌톤', '신촌연합 데모데이']
+  const dates = ['2026년 3월 10일', '2026년 3월 13일', '2026년 7월 23일', '2026년 8월 25일', '2026년 8월 29일', '2026년 11월 21일']
+
+  await test.step('추억 목록: 여섯 행사, 순서대로', async () => {
+    await expect(report.locator('.rp-card')).toHaveCount(6)
+    await expect(report.locator('.rp-card-title')).toHaveText(titles)
+    await expect(report.locator('.rp-card-date')).toHaveText(dates)
+    for (const [i, title] of titles.entries()) {
+      await expect(report.getByRole('button', { name: `${title}, ${dates[i]} 추억 보기` })).toBeVisible()
+    }
+    await expect(report.getByRole('img', { name: '아기사자 OT 사진 1' })).toBeVisible()
+    // The title of the card in view rises in letter by letter.
+    await expect(report.locator('.rp-card').first()).toHaveClass(/is-in/)
+    await settle(page)
+    await shot(page, 'report-3-memories')
+    await checkLayout(page, 'report memories')
+    // Scrolled to the end: the last card's title has risen in as well.
+    await expect(report.locator('.rp-card').last()).toHaveClass(/is-in/)
+  })
+
+  await test.step('추억 재생: 다음/이전, 닫기 (진행 막대 없음)', async () => {
+    await report.getByRole('button', { name: `MT, ${dates[1]} 추억 보기` }).tap()
+    const player = report.getByRole('region', { name: 'MT 추억' })
+    await expect(player).toBeVisible()
+    await expect(memories).toHaveCount(0)
+    await expect(slides).toHaveAttribute('data-current', '0')
+    expect(Number(await slides.getAttribute('data-count'))).toBeGreaterThan(4)
+    await expect(text).toHaveText('MT, 2026년 3월 13일. 밤새 웃고 떠들던 첫 여행')
+    await player.getByRole('button', { name: '다음 장면' }).tap()
+    await expect(slides).toHaveAttribute('data-current', '1')
+    await expect(text).toHaveText('출발부터 시끌벅적 🚌')
+    await expect(player.getByRole('img', { name: /^MT 사진 \d$/ }).first()).toBeVisible()
+    // Arrow keys on a computer.
+    await page.keyboard.press('ArrowRight')
+    await expect(slides).toHaveAttribute('data-current', '2')
+    await player.getByRole('button', { name: '이전 장면' }).tap()
+    await expect(slides).toHaveAttribute('data-current', '1')
+    await checkLayout(page, 'report player')
+    await shot(page, 'report-4-player')
+    await player.getByRole('button', { name: '추억 닫기' }).tap()
+    await expect(player).toHaveCount(0)
+    await expect(memories).toBeVisible()
+    await expect(report.locator('.rp-card')).toHaveCount(6)
+  })
+
+  const ending = report.getByRole('region', { name: '엔딩 크레딧' })
+  await test.step('마지막 추억에서 엔딩 크레딧으로', async () => {
+    await report.getByRole('button', { name: `신촌연합 데모데이, ${dates[5]} 추억 보기` }).tap()
+    const last = report.getByRole('region', { name: '신촌연합 데모데이 추억' })
+    await expect(last).toBeVisible()
+    const toEnding = last.getByRole('button', { name: '🎬 엔딩 크레딧 보기' })
+    for (let i = 0; i < 12 && !(await toEnding.isVisible()); i++) {
+      await last.getByRole('button', { name: '다음 장면' }).tap({ timeout: 4000 }).catch(() => {})
+    }
+    await expect(toEnding).toBeVisible()
+    await expect(text).toHaveText('모든 추억을 봤어요. 엔딩 크레딧으로 이어져요')
+    await checkLayout(page, 'report end of the memories')
+    await shot(page, 'report-5-last')
+    await toEnding.tap()
+
+    await expect(ending).toBeVisible()
+    const roll = ending.locator('.rp-roll')
+    await expect(roll).toContainText('멋쟁이사자처럼 홍익대학교')
+    for (const name of [PRESIDENT.name, STAFF.name, '이디자', '최백엔', MEMBER.name]) await expect(roll).toContainText(name)
+    await expect(roll).not.toContainText('테스트')
+    // The moments of the year, ending with 종무식 (in the credits only).
+    await expect(roll.locator('.rp-credit-moment').last()).toHaveText('종무식2026년 12월 17일')
+    await expect(roll.locator('.rp-credit-moment')).toHaveCount(7)
+    await expect(ending.getByRole('heading', { name: '대표' })).toHaveCount(1)
+    await shot(page, 'report-6-credits')
+    await ending.getByRole('button', { name: '건너뛰기' }).tap()
+    await expect(ending.locator('.rp-final-text')).toHaveText('1년 동안 고마웠어요항상 응원합니다')
+    await expect(ending.locator('.rp-final-text')).toHaveJSProperty('innerText', '1년 동안 고마웠어요\n항상 응원합니다')
+    const go = ending.getByRole('button', { name: '🎄 롤링페이퍼 쓰러 가기' })
+    await expect(go).toBeVisible()
+    await checkLayout(page, 'report ending')
+    await shot(page, 'report-7-ending')
+    await go.tap()
+    await expect(report).toHaveCount(0)
+    await expect(page).toHaveURL(/#\/people$/)
+    await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
+    await expect(page.locator('.name-card').filter({ hasText: '테스트' })).toHaveCount(0)
+  })
+
+  await test.step('다시 열어도 저절로 뜨지 않고, 📮 보고서 버튼으로 다시 보기', async () => {
+    await page.reload()
+    await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
+    const reopen = page.getByRole('link', { name: '연말 보고서 보기' })
+    await expect(reopen).toBeVisible()
+    await expect(report).toHaveCount(0)
+    await checkLayout(page, 'people with the report link')
+    await expect(report).toHaveCount(0)
+
+    await reopen.tap()
+    await expect(page).toHaveURL(/#\/report$/)
+    await expect(arrived).toBeVisible()
+    await report.getByRole('button', { name: '확인하기' }).tap()
+    await expect(text).toHaveText('올해 우리는')
+    await report.getByRole('button', { name: '건너뛰기' }).tap()
+    await expect(memories).toBeVisible()
+    await report.getByRole('button', { name: '보고서 닫기' }).tap()
+    await expect(report).toHaveCount(0)
+    // Back where it was opened from.
+    await expect(page).toHaveURL(/#\/people$/)
+    await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
+  })
+
+  await test.step('긴 이름에 관리 버튼까지 있어도 상단 바가 한 줄에 들어감', async () => {
+    await page.evaluate(() => {
+      const session = JSON.parse(localStorage.getItem('rp:session')!)
+      session.member = { ...session.member, name: '남궁아주긴이름사자', president: true, staff: true }
+      localStorage.setItem('rp:session', JSON.stringify(session))
+    })
+    await page.reload()
+    await expect(page.getByRole('link', { name: '⚙️ 관리' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '연말 보고서 보기' })).toBeVisible()
+    await checkLayout(page, 'top bar with a long name')
+    await shot(page, 'report-8-topbar')
+  })
+
+  expect(errors).toEqual([])
+  await context.close()
 })
