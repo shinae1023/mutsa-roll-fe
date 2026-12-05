@@ -35,6 +35,32 @@ export interface ReceivedCard {
   stationery: Stationery
   /** Absent for an anonymous paper. */
   senderName?: string
+  /** Whether the recipient hung it on the public tree too. */
+  shared: boolean
+}
+
+/** A letter to everyone, for the public tree. */
+export interface PublicLetter {
+  id: string
+  content: string
+  stationery: Stationery
+  anonymous: boolean
+}
+
+export interface MyPublicLetter extends PublicLetter {
+  createdAt: string
+}
+
+/** A card on the public tree: a letter to everyone, or a paper its recipient chose to share. */
+export interface PublicCard {
+  id: string
+  kind: 'LETTER' | 'SHARED'
+  content: string
+  stationery: Stationery
+  /** Absent for an anonymous letter or paper. */
+  senderName?: string
+  /** Only on a shared paper: who received it. */
+  recipientName?: string
 }
 
 export const PARTS: Part[] = ['PLANNING_DESIGN', 'FRONTEND', 'BACKEND']
