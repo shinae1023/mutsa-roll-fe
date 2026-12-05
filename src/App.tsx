@@ -4,6 +4,8 @@ import {
   fetchFresh,
   forgetAnswers,
   getMyPapers,
+  getMyPublicLetters,
+  getPublicTree,
   getRecipients,
   getReveal,
   getSession,
@@ -19,12 +21,14 @@ import Compose from './screens/Compose'
 import Login from './screens/Login'
 import Mine from './screens/Mine'
 import People from './screens/People'
+import PublicTree from './screens/PublicTree'
 import TreeScreen from './screens/TreeScreen'
 
 const TABS = [
   { hash: '#/people', label: '편지 쓰기', icon: '✍️' },
-  { hash: '#/mine', label: '내가 쓴 롤링페이퍼', icon: '📮' },
+  { hash: '#/mine', label: '내가 쓴 편지', icon: '📮' },
   { hash: '#/tree', label: '내 트리', icon: '🎄' },
+  { hash: '#/public', label: '공용 트리', icon: '🌲' },
 ]
 
 /** Hash routes, so that the phone's back button moves between screens instead of leaving the app. */
@@ -70,7 +74,8 @@ export default function App() {
   const ready = session !== null && !session.mustChangeCode
   useEffect(() => {
     if (!ready) return
-    for (const fetcher of [getRecipients, getMyPapers, getTree, getReveal]) void fetchFresh<unknown>(fetcher).catch(() => {})
+    const fetchers: (() => Promise<unknown>)[] = [getRecipients, getMyPapers, getMyPublicLetters, getTree, getPublicTree, getReveal]
+    for (const fetcher of fetchers) void fetchFresh(fetcher).catch(() => {})
   }, [ready, session?.refreshToken])
 
   return (
@@ -112,8 +117,10 @@ function Main({
   codeChanged: boolean
   dismissCodeChanged: () => void
 }) {
-  const recipientId = Number(/^#\/write\/(\d+)$/.exec(hash)?.[1] ?? NaN)
-  const writing = !Number.isNaN(recipientId)
+  // #/write/12 writes to member 12, #/write/all to everyone.
+  const written = /^#\/write\/(\d+|all)$/.exec(hash)?.[1]
+  const target = written === undefined ? null : written === 'all' ? 'all' : Number(written)
+  const writing = target !== null
   const tab = TABS.find((t) => t.hash === hash)?.hash ?? '#/people'
 
   return (
@@ -137,12 +144,14 @@ function Main({
             </button>
           </div>
         )}
-        {writing ? (
-          <Compose key={recipientId} authorId={member.id} recipientId={recipientId} />
+        {target !== null ? (
+          <Compose key={target} authorId={member.id} target={target} />
         ) : tab === '#/mine' ? (
           <Mine />
         ) : tab === '#/tree' ? (
           <TreeScreen memberId={member.id} />
+        ) : tab === '#/public' ? (
+          <PublicTree memberId={member.id} />
         ) : (
           <People />
         )}

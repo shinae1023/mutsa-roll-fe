@@ -9,6 +9,10 @@ export default function People() {
   return (
     <>
       <h1>누구에게 쓸까요?</h1>
+      <a className="all-card" href="#/write/all">
+        <span className="all-card-title">🎄 모두에게</span>
+        <span className="all-card-sub">공용 트리에 걸려 모두가 함께 읽는 편지</span>
+      </a>
       <Status error={error} loading={!data} retry={reload} />
       {groups.map((group) => (
         <section key={group.title}>
