@@ -36,6 +36,14 @@
   transform-origin: 0 100%;
   animation: rp-title-settle 1300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+/* In gold foil: the shadow goes on as a filter, since a text-shadow would show through the clipped gold. */
+.rp-title.rp-foil {
+  text-shadow: none;
+  filter: drop-shadow(0 3px 14px #000c);
+  animation:
+    rp-title-settle 1300ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    rp-foil 5s 1.2s ease-in-out infinite;
+}
 @keyframes rp-title-settle {
   0% { opacity: 0; transform: translateY(-28vh) scale(1.5); }
   25% { opacity: 1; }
@@ -43,6 +51,53 @@
 }
 .rp-title-date { margin: 0; font-weight: 700; color: var(--rp-gold); animation: rp-rise-in 600ms 750ms ease both; }
 .rp-title-sub { margin: 4px 0 0; font-size: 1.05rem; font-weight: 600; color: #ffffffe0; animation: rp-rise-in 600ms 950ms ease both; }
+
+/* A soft gold vignette and warm light leaks drifting over the photos. */
+.rp-leaks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  box-shadow: inset 0 0 70px #c99a3a40, inset 0 0 0 1px #f3dc9b26;
+}
+.rp-leak {
+  position: absolute;
+  width: 90%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  opacity: 0.32;
+  will-change: transform;
+}
+.rp-leak.a {
+  left: -45%;
+  top: -25%;
+  background: radial-gradient(circle, #ffb35c 0, #ff7a3d55 35%, transparent 68%);
+  animation: rp-leak-a 9s ease-in-out infinite alternate;
+}
+.rp-leak.b {
+  right: -50%;
+  bottom: 5%;
+  background: radial-gradient(circle, #ffe3a3 0, #e8a33a44 38%, transparent 68%);
+  animation: rp-leak-b 11s ease-in-out infinite alternate;
+}
+@keyframes rp-leak-a { to { transform: translate(30%, 18%) scale(1.2); } }
+@keyframes rp-leak-b { to { transform: translate(-25%, -30%) scale(0.85); } }
+
+/* A slide coming in: a flash of gold light and a few sparkles. */
+.rp-glint { position: absolute; inset: 0; pointer-events: none; }
+.rp-glint::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, #fff6dc99, #f3dc9b33 35%, transparent 70%);
+  animation: rp-glint 700ms ease-out both;
+}
+@keyframes rp-glint {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
+}
 
 .rp-caption {
   position: absolute;
@@ -73,7 +128,10 @@
   padding: 2.2cqw 2.2cqw 7cqw;
   border-radius: 4px;
   background: #fffdf7;
-  box-shadow: 0 16px 40px #0009;
+  box-shadow:
+    0 0 0 1.5px #e8c87a,
+    0 0 18px #f3dc9b40,
+    0 16px 40px #0009;
   animation: rp-tile-in 850ms calc(150ms + var(--k) * 220ms) cubic-bezier(0.2, 1.3, 0.4, 1) both;
 }
 .rp-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -102,9 +160,18 @@
 .rp-next > :nth-child(3) { animation-delay: 180ms; }
 .rp-next > :nth-child(n + 4) { animation-delay: 260ms; }
 .rp-next-title { margin: 0; font-size: 11cqw; font-weight: 900; line-height: 1.12; letter-spacing: -0.02em; }
+.rp-next > .rp-next-title.rp-foil {
+  filter: drop-shadow(0 2px 10px #000b);
+  animation:
+    rp-rise-in 650ms 100ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    rp-foil 5s 900ms ease-in-out infinite;
+}
 .rp-next-date { margin: 0 0 12px; font-weight: 700; color: var(--rp-gold); }
 .rp-next-hint { margin: 2px 0 0; color: #ffffff99; font-size: 0.8rem; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .rp .rp-slide[class*='enter-'] { animation: rp-fade-in 300ms ease both !important; }
+  .rp-leak { animation: none; }
+  .rp-glint { display: none; }
+  .rp .rp-title.rp-foil { animation: none; }
 }

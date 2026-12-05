@@ -1,6 +1,6 @@
 import type { ReportEvent } from './content'
 import { formatEventDate, type MemorySlide } from './logic'
-import { colorsOf, vars } from './ui'
+import { Burst, colorsOf, vars } from './ui'
 import './slides.css'
 
 /**
@@ -27,6 +27,12 @@ export function SlideView({
   const enter = slide.kind === 'photo' || slide.kind === 'collage' ? slide.enter : 'fade'
   const className = `rp-slide rp-slide-${slide.kind}${entering ? ` enter-${enter}${back ? ' from-left' : ''}` : ''}`
   const alt = (photo: number) => `${event.title} 사진 ${photo + 1}`
+  // Coming in over the last slide: a glint of gold light and a little burst of sparkles.
+  const glint = entering && (
+    <div className="rp-glint" aria-hidden="true">
+      <Burst reach={70} rays={10} />
+    </div>
+  )
 
   if (slide.kind === 'title') {
     return (
@@ -37,14 +43,16 @@ export function SlideView({
           </div>
         )}
         <div className="rp-slide-shade" />
+        <Leaks />
         <div className="rp-title-block">
           <span className="rp-title-emoji" aria-hidden="true">
             {event.emoji}
           </span>
-          <h3 className="rp-title">{event.title}</h3>
+          <h3 className="rp-title rp-foil">{event.title}</h3>
           <p className="rp-title-date">{formatEventDate(event.date)}</p>
           <p className="rp-title-sub">{event.subtitle}</p>
         </div>
+        {glint}
       </div>
     )
   }
@@ -56,7 +64,9 @@ export function SlideView({
           <img src={event.photos[slide.photo]} alt={alt(slide.photo)} decoding="async" />
         </div>
         <div className="rp-slide-shade soft" />
+        <Leaks />
         {slide.caption && <Caption text={slide.caption} />}
+        {glint}
       </div>
     )
   }
@@ -72,7 +82,9 @@ export function SlideView({
             </span>
           ))}
         </div>
+        <Leaks />
         {slide.caption && <Caption text={slide.caption} />}
+        {glint}
       </div>
     )
   }
@@ -86,7 +98,7 @@ export function SlideView({
         {next ? (
           <>
             <p className="rp-kicker">다음 추억</p>
-            <p className="rp-next-title">{next.title}</p>
+            <p className="rp-next-title rp-foil">{next.title}</p>
             <p className="rp-next-date">{formatEventDate(next.date)}</p>
             <button type="button" className="rp-cta" onClick={onNext}>
               ▶ 다음 추억 보기
@@ -95,7 +107,7 @@ export function SlideView({
         ) : (
           <>
             <p className="rp-kicker">모든 추억을 다 봤어요</p>
-            <p className="rp-next-title">고마웠던 사람들</p>
+            <p className="rp-next-title rp-foil">고마웠던 사람들</p>
             <button type="button" className="rp-cta" onClick={onNext}>
               🎬 엔딩 크레딧 보기
             </button>
@@ -106,6 +118,17 @@ export function SlideView({
         </button>
         <p className="rp-next-hint">잠시 뒤 저절로 이어져요</p>
       </div>
+      {glint}
+    </div>
+  )
+}
+
+/** A soft gold vignette and two warm light leaks drifting slowly over the photo, like film. */
+function Leaks() {
+  return (
+    <div className="rp-leaks" aria-hidden="true">
+      <span className="rp-leak a" />
+      <span className="rp-leak b" />
     </div>
   )
 }
