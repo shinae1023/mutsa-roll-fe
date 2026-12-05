@@ -1,15 +1,17 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { getRecipients, getReveal } from '../api'
 import { useLoad } from '../components'
-import { Snowfall } from '../Snowfall'
 import type { Member } from '../types'
-import { CLUB_NAME, EVENTS, REPORT_YEAR } from './content'
+import { CLUB_NAME, CREDIT_EXTRAS, EVENTS, REPORT_YEAR } from './content'
 import { Particles, useReducedMotion } from './effects'
-import { creditGroups, creditsDuration, endingAction, isRevealed } from './logic'
-import { CloseButton } from './ui'
+import { creditGroups, creditMoments, creditsDuration, endingAction, isRevealed } from './logic'
+import { Burst, CloseButton } from './ui'
 import './ending.css'
 
-/** End credits rolling up over fireworks and snow, then a thank-you and the way back into the rolling paper. */
+/**
+ * End credits rolling up over a fireworks finale (the snow and glitter are the report's own air, see Ambience), then a
+ * big gold thank-you and the way back into the rolling paper.
+ */
 export default function Ending({ member, onGo, onClose, onReplay }: { member: Member; onGo: (hash: string) => void; onClose: () => void; onReplay: () => void }) {
   const recipients = useLoad(getRecipients)
   const reveal = useLoad(getReveal)
@@ -47,11 +49,18 @@ export default function Ending({ member, onGo, onClose, onReplay }: { member: Me
 
   const credits = (
     <div className="rp-roll" ref={roll}>
-      <p className="rp-credit-line rp-credit-year">{REPORT_YEAR}</p>
+      <p className="rp-credit-line rp-credit-year">
+        <span className="rp-foil">{REPORT_YEAR}</span>
+        <span className="rp-credit-sparkle" aria-hidden="true">
+          ✨
+        </span>
+      </p>
       <p className="rp-credit-line rp-credit-club">{CLUB_NAME}</p>
       {groups.map((group) => (
         <section key={group.title} className="rp-credit-group">
-          <h3 className="rp-credit-line">{group.title}</h3>
+          <h3 className="rp-credit-line">
+            <span className="rp-foil">{group.title}</span>
+          </h3>
           <ul>
             {group.names.map((n) => (
               <li key={n.id} className={n.me ? 'rp-credit-line me' : 'rp-credit-line'}>
@@ -62,11 +71,14 @@ export default function Ending({ member, onGo, onClose, onReplay }: { member: Me
         </section>
       ))}
       <section className="rp-credit-group">
-        <h3 className="rp-credit-line">함께한 순간들</h3>
+        <h3 className="rp-credit-line">
+          <span className="rp-foil">함께한 순간들</span>
+        </h3>
         <ul>
-          {EVENTS.map((event) => (
-            <li key={event.slug} className="rp-credit-line">
-              {event.title}
+          {creditMoments(EVENTS, CREDIT_EXTRAS).map((moment) => (
+            <li key={moment.title} className="rp-credit-line rp-credit-moment">
+              {moment.title}
+              <span className="rp-credit-date">{moment.date}</span>
             </li>
           ))}
         </ul>
@@ -79,7 +91,6 @@ export default function Ending({ member, onGo, onClose, onReplay }: { member: Me
     <section className={`rp-phase rp-ending is-${reduced ? 'still' : stage}`} aria-label="엔딩 크레딧">
       <div className="rp-ending-sky" aria-hidden="true" />
       <Particles kind="fireworks" className="rp-fireworks" />
-      <Snowfall />
       {reduced ? (
         <div className="rp-ending-scroll">
           {credits}
@@ -116,11 +127,18 @@ export default function Ending({ member, onGo, onClose, onReplay }: { member: Me
 function Final({ action, onGo, onReplay }: { action: { label: string; hash: string }; onGo: (hash: string) => void; onReplay: () => void }) {
   return (
     <div className="rp-final">
-      <p className="rp-final-text">
-        고마웠어요,
-        <br />
-        내년에도 함께해요 🦁
+      <p className="rp-final-deco" aria-hidden="true">
+        ✨
       </p>
+      <div className="rp-final-message">
+        <p className="rp-final-text rp-foil">
+          1년 동안 고마웠어요
+          <br />
+          항상 응원합니다
+        </p>
+        <Burst delay={500} reach={150} rays={16} />
+        <Burst delay={1100} reach={110} rays={10} className="late" />
+      </div>
       <button type="button" className="rp-cta" onClick={() => onGo(action.hash)}>
         {action.label}
       </button>

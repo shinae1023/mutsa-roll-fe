@@ -2,10 +2,16 @@
 
 /* ── Ending ─────────────────────────────────────────────────────────────── */
 
-.rp-ending { overflow: hidden; background: #04060e; }
-.rp-ending-sky { position: absolute; inset: 0; background: radial-gradient(130% 70% at 50% 0%, #1d2b5a 0%, #0a1024 55%, #04060e 100%); }
+.rp-ending { overflow: hidden; background: #050817; }
+.rp-ending-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 45% at 50% 100%, #5c0f2480, transparent 70%),
+    radial-gradient(70% 40% at 0% 60%, #0f5a4340, transparent 70%),
+    radial-gradient(130% 70% at 50% 0%, #1a2456 0%, #0a1030 55%, #050817 100%);
+}
 .rp-fireworks { z-index: 1; }
-.rp-ending .snowfall { position: absolute; z-index: 2; }
 .rp-credits {
   position: absolute;
   inset: 0;
@@ -16,12 +22,33 @@
 }
 .rp-roll { padding: 0 8cqw; text-align: center; text-shadow: 0 2px 10px #000c; transform: translate3d(0, 55vh, 0); will-change: transform; }
 .rp-roll ul { margin: 0; padding: 0; list-style: none; }
-.rp-credit-year { margin: 0; font-size: 18cqw; font-weight: 900; line-height: 1; color: var(--rp-gold); letter-spacing: -0.02em; }
+.rp-credit-year { position: relative; margin: 0; font-size: 20cqw; font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; }
+.rp-roll .rp-foil { filter: drop-shadow(0 2px 8px #000c); }
+.rp-credit-sparkle { position: absolute; margin-left: 0.04em; font-size: 0.32em; line-height: 1; animation: rp-sparkle-pulse 1.8s ease-in-out infinite; }
+@keyframes rp-sparkle-pulse {
+  0%, 100% { transform: scale(0.85) rotate(-8deg); opacity: 0.75; }
+  50% { transform: scale(1.15) rotate(8deg); opacity: 1; }
+}
 .rp-credit-club { margin: 10px 0 0; font-size: 6.4cqw; font-weight: 800; }
 .rp-credit-group { margin-top: 64px; }
-.rp-credit-group h3 { margin: 0 0 12px; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.3em; color: var(--rp-gold); }
+/* Gold section headers between two hairlines of gold. */
+.rp-credit-group h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+}
+.rp-credit-group h3::before,
+.rp-credit-group h3::after { content: ''; flex: 0 1 44px; height: 1px; background: linear-gradient(90deg, transparent, #e8c87a); }
+.rp-credit-group h3::after { transform: scaleX(-1); }
 .rp-credit-group li { font-size: 1.3rem; font-weight: 700; line-height: 2; }
-.rp-credit-group li.me { color: var(--rp-gold); }
+.rp-credit-group li.me { color: var(--rp-champagne); }
+.rp-credit-moment { display: flex; flex-direction: column; align-items: center; line-height: 1.35; margin-bottom: 14px; }
+.rp-credit-date { font-size: 0.8rem; font-weight: 600; color: #f3dc9bb8; letter-spacing: 0.04em; }
 .rp-credit-and { margin: 72px 0 0; padding-bottom: 10vh; font-size: 1.05rem; color: #ffffffd0; }
 .rp-ending-top {
   position: absolute;
@@ -32,7 +59,8 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: calc(env(safe-area-inset-top) + 10px) max(12px, env(safe-area-inset-right)) 0 12px;
+  /* Below the string of lights. */
+  padding: calc(env(safe-area-inset-top) + 30px) max(12px, env(safe-area-inset-right)) 0 12px;
   pointer-events: none;
 }
 .rp-ending-top > * { pointer-events: auto; }
@@ -43,7 +71,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(env(safe-area-inset-top) + 70px) 7cqw calc(env(safe-area-inset-bottom) + 24px);
+  padding: calc(env(safe-area-inset-top) + 90px) 5cqw calc(env(safe-area-inset-bottom) + 24px);
   overflow-y: auto;
   animation: rp-fade-in 900ms ease both;
 }
@@ -52,16 +80,42 @@
   inset: 0;
   z-index: 3;
   overflow-y: auto;
-  padding: calc(env(safe-area-inset-top) + 70px) 0 calc(env(safe-area-inset-bottom) + 28px);
+  padding: calc(env(safe-area-inset-top) + 90px) 0 calc(env(safe-area-inset-bottom) + 28px);
 }
 .rp-ending-scroll .rp-roll { transform: none; }
 .rp-ending-scroll .rp-final { margin: 48px auto 0; padding: 0 7cqw; }
 .rp-final { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; max-width: 360px; text-align: center; }
-.rp-final-text { margin: 0 0 18px; font-size: clamp(1.6rem, 8.6cqw, 2.3rem); font-weight: 900; line-height: 1.3; text-shadow: 0 4px 24px #000a; text-wrap: balance; }
+/* The thank-you, big in gold foil, with sparkles bursting out of it. */
+.rp-final-deco { margin: 0; font-size: 2.4rem; line-height: 1; }
+.rp-final-message { position: relative; margin: 0 0 18px; }
+.rp-final-message .rp-burst { z-index: -1; }
+.rp-final-text {
+  margin: 0;
+  font-size: clamp(1.5rem, 8cqw, 2.2rem);
+  font-weight: 900;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  filter: drop-shadow(0 0 18px #f3dc9b40) drop-shadow(0 4px 14px #000b);
+}
+.rp-final { isolation: isolate; }
 .rp-final > * { animation: rp-rise-in 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.rp-final > :nth-child(2) { animation-delay: 350ms; }
-.rp-final > :nth-child(3) { animation-delay: 500ms; }
+.rp-final > .rp-final-deco { animation: rp-pop-in 800ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.rp-final > :nth-child(2) { animation-delay: 200ms; }
+.rp-final > :nth-child(3) { animation-delay: 650ms; }
+.rp-final > :nth-child(4) { animation-delay: 800ms; }
+.rp-final-message .rp-final-text {
+  animation:
+    rp-final-in 1000ms 250ms cubic-bezier(0.2, 1.2, 0.3, 1) both,
+    rp-foil 4.5s 1.4s ease-in-out infinite;
+}
+@keyframes rp-final-in {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.05); }
+  100% { transform: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .rp .rp-ending-final { animation: rp-fade-in 300ms ease both !important; }
+  .rp .rp-final-text { animation: none; }
 }
