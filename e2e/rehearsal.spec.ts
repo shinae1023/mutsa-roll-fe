@@ -3,6 +3,8 @@ import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { formatRevealAt } from '../src/countdown'
+import { formatKst, fromKstInputs, toKstInputs } from '../src/reveal'
 
 /** The backend repository (a separate checkout); BACKEND_DIR overrides it, relative to this frontend's root. */
 const ROOT = path.resolve(import.meta.dirname, '..', process.env.BACKEND_DIR ?? '../mutsa-roll')
@@ -123,6 +125,13 @@ async function fillLogin(page: Page, name: string, code: string) {
 
 /** Logs in on a fresh phone; staff, the president and a 아기사자 who already has their own code go straight in. */
 async function inPhone(browser: Browser, use: object, who: typeof MEMBER, steps: (page: Page) => Promise<void>) {
+  const phone = await openPhone(browser, use, who)
+  await steps(phone.page)
+  await phone.close()
+}
+
+/** A phone that stays logged in until close(), for watching one phone while another changes something. */
+async function openPhone(browser: Browser, use: object, who: typeof MEMBER) {
   const context = await browser.newContext(use)
   const page = await context.newPage()
   const errors: string[] = []
@@ -133,9 +142,13 @@ async function inPhone(browser: Browser, use: object, who: typeof MEMBER, steps:
   await fillLogin(page, who.name, who.code)
   await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '입장코드 바꾸기' })).toHaveCount(0)
-  await steps(page)
-  expect(errors).toEqual([])
-  await context.close()
+  return {
+    page,
+    close: async () => {
+      expect(errors).toEqual([])
+      await context.close()
+    },
+  }
 }
 
 /** First login of the 아기사자 with the given code: they cannot get into the app before choosing their own. */
@@ -515,4 +528,167 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
       await dialog.getByRole('button', { name: '닫기' }).tap()
       expect(await publicCards(page, 1)).toEqual([letterCard])
     }))
+})
+
+/** What everyone gets from GET /api/reveal, as an instant; asked as the given member (it needs a login). */
+async function revealNow(token: string): Promise<number> {
+  const response = await fetch(`${API}/api/reveal`, { headers: { Authorization: `Bearer ${token}` } })
+  expect(response.status).toBe(200)
+  return Date.parse(((await response.json()) as { revealAt: string }).revealAt)
+}
+
+/** A phone that has been away and comes back to the page, as when its owner switches back to the browser. */
+const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+test('the president moves the reveal time, and everyone follows without reloading', async ({ browser, contextOptions, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL, locale }, info) => {
+  const phone = { ...contextOptions, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL, locale }
+  const shot = (page: Page, name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true })
+  const minute = 60_000
+  // REVEAL_AT, the default, in three hours; the new time two days ahead at 19:30 in Korea; and one just past.
+  const defaultAt = Math.ceil((Date.now() + 3 * 3600_000) / minute) * minute
+  const newInputs = { date: toKstInputs(Date.now() + 2 * 86_400_000).date, time: '19:30' }
+  const newAt = Date.parse(fromKstInputs(newInputs.date, newInputs.time)!)
+  const pastInputs = toKstInputs(Math.floor((Date.now() - 5 * minute) / minute) * minute)
+  const tooFar = toKstInputs(Date.now() + 100 * 86_400_000)
+
+  // The usual way of setting the reveal time: REVEAL_AT when the server starts. The president's change overrides it.
+  await startServer(new Date(defaultAt).toISOString())
+
+  // Staff, but not the president: no link, the address leads to the first tab, and the server refuses as well.
+  const staff = await openPhone(browser, phone, STAFF)
+  const s = staff.page
+  await expect(s.getByRole('link', { name: /관리/ })).toHaveCount(0)
+  await s.goto('/#/admin')
+  await expect(s).toHaveURL(/#\/people$/)
+  await expect(s.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
+  await expect(s.getByRole('heading', { name: /트리 공개 시각/ })).toHaveCount(0)
+  const staffLogin = (await fetch(`${API}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: STAFF.name, entryCode: STAFF.code }),
+  }).then((r) => r.json())) as { accessToken: string }
+  const refused = await fetch(`${API}/api/admin/reveal`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${staffLogin.accessToken}` },
+    body: JSON.stringify({ revealAt: new Date(Date.now() - minute).toISOString() }),
+  })
+  expect(refused.status).toBe(403)
+  await s.getByRole('link', { name: '내 트리' }).tap()
+  const staffCountdown = s.getByRole('status').filter({ hasText: '트리가 열려요' })
+  await expect(staffCountdown).toContainText(`${formatRevealAt(new Date(defaultAt))}에 트리가 열려요`)
+
+  const president = await openPhone(browser, phone, PRESIDENT)
+  const p = president.page
+  await test.step('대표: 관리 화면에서 지금 공개 시각 확인', async () => {
+    const admin = p.getByRole('link', { name: '⚙️ 관리' })
+    await expect(admin).toBeVisible()
+    await checkLayout(p, 'people with the admin link')
+    await admin.tap()
+    await expect(p.getByRole('heading', { name: '⚙️ 트리 공개 시각' })).toBeVisible()
+    await expect(p).toHaveURL(/#\/admin$/)
+    // Not one of the tabs: the tab bar stays, with none of them current.
+    await expect(p.locator('nav.tabs a')).toHaveCount(4)
+    await expect(p.locator('nav.tabs a[aria-current]')).toHaveCount(0)
+    const current = p.getByRole('region', { name: '지금 공개 시각' })
+    await expect(current).toContainText(formatKst(defaultAt))
+    await expect(current).toContainText('기본값')
+    await expect(current).not.toContainText('변경됨')
+    await expect(current.getByLabel('공개까지 남은 시간')).toHaveText(/^\d{2}:\d{2}:\d{2}$/)
+    await expect(p.getByLabel('날짜', { exact: true })).toHaveValue(toKstInputs(defaultAt).date)
+    await expect(p.getByLabel('시각', { exact: true })).toHaveValue(toKstInputs(defaultAt).time)
+    await expect(p.getByRole('button', { name: '저장' })).toBeDisabled()
+    await expect(p.getByRole('button', { name: '기본값으로 되돌리기' })).toHaveCount(0)
+    await checkLayout(p, 'admin')
+    await shot(p, '대표-admin-1-default')
+  })
+
+  const dialog = p.getByRole('dialog', { name: '공개 시각 변경 확인' })
+  /** Types a time, saves, and checks what the confirmation says before agreeing to it. */
+  async function change(inputs: { date: string; time: string }, says: string) {
+    await p.getByLabel('날짜', { exact: true }).fill(inputs.date)
+    await p.getByLabel('시각', { exact: true }).fill(inputs.time)
+    await p.getByRole('button', { name: '저장' }).tap()
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText(says)
+    await dialog.getByRole('button', { name: '바꾸기' }).tap()
+    await expect(dialog).toBeHidden()
+  }
+
+  await test.step('대표: 너무 먼 시각은 서버가 거절', async () => {
+    await change(tooFar, '바꿀까요?')
+    await expect(p.getByRole('alert')).toHaveText('공개 시각을 다시 확인해 주세요')
+    expect(await revealNow(staffLogin.accessToken)).toBe(defaultAt)
+    await checkLayout(p, 'admin refused')
+  })
+
+  await test.step('대표: 새 공개 시각 저장, 다른 사람의 카운트다운도 따라감', async () => {
+    await p.getByLabel('날짜', { exact: true }).fill(newInputs.date)
+    await p.getByLabel('시각', { exact: true }).fill(newInputs.time)
+    await p.getByRole('button', { name: '저장' }).tap()
+    await expect(dialog).toContainText(`공개 시각을 ${formatKst(newAt)}으로 바꿀까요?`)
+    await checkLayout(p, 'admin confirm')
+    await shot(p, '대표-admin-2-confirm')
+    // Cancelling changes nothing.
+    await dialog.getByRole('button', { name: '취소' }).tap()
+    await expect(dialog).toBeHidden()
+    expect(await revealNow(staffLogin.accessToken)).toBe(defaultAt)
+
+    await change(newInputs, `공개 시각을 ${formatKst(newAt)}으로 바꿀까요?`)
+    const current = p.getByRole('region', { name: '지금 공개 시각' })
+    await expect(current).toContainText(formatKst(newAt))
+    await expect(current).toContainText(`변경됨 · 기본값: ${formatKst(defaultAt)}`)
+    await expect(current.getByLabel('공개까지 남은 시간')).toHaveText(/^\d+일 \d{2}:\d{2}:\d{2}$/)
+    await expect(p.getByRole('alert')).toHaveCount(0)
+    await expect(p.getByRole('button', { name: '기본값으로 되돌리기' })).toBeVisible()
+    await checkLayout(p, 'admin changed')
+    await shot(p, '대표-admin-3-changed')
+    expect(await revealNow(staffLogin.accessToken)).toBe(newAt)
+
+    // The president's own tree shows the new time at once.
+    await p.getByRole('link', { name: '내 트리' }).tap()
+    await expect(p.getByRole('status').filter({ hasText: '트리가 열려요' })).toContainText(
+      `${formatRevealAt(new Date(newAt))}에 트리가 열려요`,
+    )
+    // Another phone, left on its locked tree, follows without a reload.
+    await comeBack(s)
+    await expect(staffCountdown).toContainText(`${formatRevealAt(new Date(newAt))}에 트리가 열려요`)
+    await shot(s, '박프론-admin-moved-countdown')
+  })
+
+  await test.step('대표: 지난 시각으로 바꾸면 바로 열림', async () => {
+    await p.getByRole('link', { name: '⚙️ 관리' }).tap()
+    await change(pastInputs, '지금 바로 트리가 열리고 편지 쓰기가 마감돼요.')
+    await expect(p.getByRole('region', { name: '지금 공개 시각' })).toContainText('이미 공개됐어요')
+    await shot(p, '대표-admin-4-open')
+    await comeBack(s)
+    await expect(s.locator('.count')).toHaveText('받은 롤링페이퍼가 없어요')
+  })
+
+  await test.step('대표: 다시 미래로 바꾸면 트리가 다시 잠김', async () => {
+    await change(newInputs, '열려 있던 트리가 다시 잠기고 편지를 다시 쓸 수 있어요.')
+    await expect(p.getByRole('region', { name: '지금 공개 시각' })).toContainText(formatKst(newAt))
+    await s.getByRole('link', { name: '공용 트리', exact: true }).tap()
+    await expect(s.getByRole('status').filter({ hasText: '트리가 열려요' })).toContainText(
+      `${formatRevealAt(new Date(newAt))}에 트리가 열려요`,
+    )
+  })
+
+  await test.step('대표: 기본값으로 되돌리기', async () => {
+    await p.getByRole('button', { name: '기본값으로 되돌리기' }).tap()
+    await expect(dialog).toContainText(`기본값(${formatKst(defaultAt)})으로 되돌릴까요?`)
+    await checkLayout(p, 'admin reset confirm')
+    await dialog.getByRole('button', { name: '되돌리기' }).tap()
+    await expect(dialog).toBeHidden()
+    const current = p.getByRole('region', { name: '지금 공개 시각' })
+    await expect(current).toContainText(formatKst(defaultAt))
+    await expect(current).toContainText('기본값')
+    await expect(current).not.toContainText('변경됨')
+    await expect(p.getByRole('button', { name: '기본값으로 되돌리기' })).toHaveCount(0)
+    await expect(p.getByLabel('시각', { exact: true })).toHaveValue(toKstInputs(defaultAt).time)
+    await checkLayout(p, 'admin back to default')
+    expect(await revealNow(staffLogin.accessToken)).toBe(defaultAt)
+  })
+
+  await president.close()
+  await staff.close()
 })

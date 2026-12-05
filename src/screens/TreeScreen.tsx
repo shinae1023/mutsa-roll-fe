@@ -8,6 +8,8 @@ import { load, save } from '../storage'
 import { STATIONERY, type ReceivedCard, type Stationery } from '../types'
 
 const POLL_MS = 20_000
+/** The president can move the reveal time; a countdown already on screen picks the change up within this. */
+const REVEAL_POLL_MS = 60_000
 
 export default function TreeScreen({ memberId }: { memberId: number }) {
   const { data, error, reload } = useLoad(getTree)
@@ -47,16 +49,21 @@ export default function TreeScreen({ memberId }: { memberId: number }) {
 
 /** While locked, look again now and then and whenever the phone comes back to this page, so the tree opens by itself. */
 export function usePollWhileLocked(locked: boolean, reload: () => void) {
+  usePolling(locked, reload, POLL_MS)
+}
+
+/** While active, calls reload every intervalMs and whenever the phone comes back to this page. */
+export function usePolling(active: boolean, reload: () => void, intervalMs: number) {
   useEffect(() => {
-    if (!locked) return
-    const timer = setInterval(reload, POLL_MS)
+    if (!active) return
+    const timer = setInterval(reload, intervalMs)
     const visible = () => document.visibilityState === 'visible' && void reload()
     document.addEventListener('visibilitychange', visible)
     return () => {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', visible)
     }
-  }, [locked, reload])
+  }, [active, reload, intervalMs])
 }
 
 /** The countdown over a bare tree. Nothing here may hint at how many cards wait: no count, no placeholder per card. */
@@ -71,10 +78,12 @@ export function LockedTree({ onReveal }: { onReveal: () => void }) {
 
 /**
  * Time left until the reveal, ticking every second. Counted against the server's clock, so a phone set wrong still
- * opens at the right moment; at zero it asks for the tree, and the server decides whether it really is open.
+ * opens at the right moment; at zero it asks for the tree, and the server decides whether it really is open. The
+ * reveal time itself is asked again now and then, since the president can move it.
  */
 function Countdown({ onReveal }: { onReveal: () => void }) {
-  const { data } = useLoad(getReveal)
+  const { data, reload } = useLoad(getReveal)
+  usePolling(true, reload, REVEAL_POLL_MS)
   const [, tick] = useState(0)
   const fired = useRef(false)
 
@@ -88,12 +97,19 @@ function Countdown({ onReveal }: { onReveal: () => void }) {
     return () => clearInterval(timer)
   }, [])
 
+  // A moved reveal time counts down anew, and asks for the tree again when it is reached.
+  useEffect(() => {
+    fired.current = false
+  }, [revealAt])
+
   useEffect(() => {
     if (remaining !== null && remaining <= 0 && !fired.current) {
       fired.current = true
       onReveal()
+      // In case the time was moved later meanwhile: then the countdown goes on.
+      void reload()
     }
-  }, [remaining, onReveal])
+  }, [remaining, onReveal, reload])
 
   return (
     <div className="countdown" role="status">

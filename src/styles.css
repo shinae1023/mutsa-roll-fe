@@ -55,6 +55,9 @@ html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; }
 .who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .who-name { font-weight: 700; }
+.topbar-actions { display: flex; flex-shrink: 0; gap: 6px; }
+.topbar-actions .button { padding: 8px 12px; }
+.topbar-actions a[aria-current='page'] { color: var(--gold); border-color: var(--gold); }
 
 .tabs {
   position: fixed;
@@ -369,3 +372,37 @@ button.hung:not(.opened) span { display: inline-block; animation: sway 1.5s ease
 .share-note { margin: 0; font-size: 0.8rem; line-height: 1.45; }
 .share-error { margin: 0; padding: 6px 10px; border-radius: 10px; background: #6d201a; color: #fff; font-size: 0.85rem; }
 .button.more { width: 100%; margin-top: 14px; }
+
+/* The president's page: when the trees open. */
+.admin-current {
+  margin: 8px 0 4px;
+  padding: 16px 14px 10px;
+  border: 2px dashed var(--gold);
+  border-radius: 16px;
+  background: #ffffff12;
+  text-align: center;
+}
+.admin-current p { margin: 0 0 6px; }
+.admin-label { font-size: 0.85rem; color: #b9cdc2; }
+.admin-time { font-size: 1.2rem; font-weight: 800; color: var(--gold); }
+.admin-default { font-size: 0.85rem; }
+.tag.changed { color: var(--gold); font-weight: 700; }
+.admin-open { font-size: 1.1rem; font-weight: 700; }
+.admin-current .countdown-time { margin: 4px 0; }
+.admin-form { display: grid; gap: 4px; }
+.admin-form h2 { margin-bottom: 4px; }
+.admin-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.admin-inputs .field { min-width: 0; }
+/* iOS Safari gives date and time inputs a width and height of their own; keep them like the other fields. */
+.admin-inputs input {
+  min-width: 0;
+  min-height: 50px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.admin-inputs input::-webkit-date-and-time-value { text-align: left; }
+.admin-form .hint { margin-bottom: 8px; }
+.admin-reset { margin-top: 14px; background: transparent; }
+.confirm-dialog article { padding: 22px 18px 16px; background: var(--night); color: var(--cream); }
+.confirm-message { margin: 0; white-space: pre-line; font-size: 1.02rem; line-height: 1.6; }
+.confirm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

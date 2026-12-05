@@ -16,6 +16,8 @@ import {
 } from './api'
 import { Badges } from './components'
 import { clearAllDrafts } from './draft'
+import { ADMIN_HASH, screenOf, TABS } from './routes'
+import Admin from './screens/Admin'
 import ChangeCode from './screens/ChangeCode'
 import Compose from './screens/Compose'
 import Login from './screens/Login'
@@ -23,13 +25,6 @@ import Mine from './screens/Mine'
 import People from './screens/People'
 import PublicTree from './screens/PublicTree'
 import TreeScreen from './screens/TreeScreen'
-
-const TABS = [
-  { hash: '#/people', label: '편지 쓰기', icon: '✍️' },
-  { hash: '#/mine', label: '내가 쓴 편지', icon: '📮' },
-  { hash: '#/tree', label: '내 트리', icon: '🎄' },
-  { hash: '#/public', label: '공용 트리', icon: '🌲' },
-]
 
 /** Hash routes, so that the phone's back button moves between screens instead of leaving the app. */
 function useHash(): string {
@@ -117,11 +112,14 @@ function Main({
   codeChanged: boolean
   dismissCodeChanged: () => void
 }) {
-  // #/write/12 writes to member 12, #/write/all to everyone.
-  const written = /^#\/write\/(\d+|all)$/.exec(hash)?.[1]
-  const target = written === undefined ? null : written === 'all' ? 'all' : Number(written)
-  const writing = target !== null
-  const tab = TABS.find((t) => t.hash === hash)?.hash ?? '#/people'
+  const screen = screenOf(hash, member.president)
+  const writing = screen.kind === 'write'
+  const tab = screen.kind === 'tab' ? screen.hash : null
+
+  // Somebody else typing the president's page: the address goes back to the first tab, which is what they see.
+  useEffect(() => {
+    if (hash === ADMIN_HASH && screen.kind !== 'admin') location.replace(TABS[0].hash)
+  }, [hash, screen.kind])
 
   return (
     <div className={writing ? 'app' : 'app with-tabs'}>
@@ -130,9 +128,20 @@ function Main({
           <span className="who-name">{member.name}</span>
           <Badges member={member} />
         </div>
-        <button type="button" className="button ghost" onClick={logout}>
-          로그아웃
-        </button>
+        <div className="topbar-actions">
+          {member.president && (
+            <a
+              className="button ghost"
+              href={ADMIN_HASH}
+              aria-current={screen.kind === 'admin' ? 'page' : undefined}
+            >
+              ⚙️ 관리
+            </a>
+          )}
+          <button type="button" className="button ghost" onClick={logout}>
+            로그아웃
+          </button>
+        </div>
       </header>
 
       <main>
@@ -144,8 +153,10 @@ function Main({
             </button>
           </div>
         )}
-        {target !== null ? (
-          <Compose key={target} authorId={member.id} target={target} />
+        {screen.kind === 'write' ? (
+          <Compose key={screen.target} authorId={member.id} target={screen.target} />
+        ) : screen.kind === 'admin' ? (
+          <Admin />
         ) : tab === '#/mine' ? (
           <Mine />
         ) : tab === '#/tree' ? (

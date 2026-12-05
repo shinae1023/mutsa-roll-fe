@@ -97,6 +97,13 @@ function addToAnswer<T extends { id: string }>(fetcher: () => Promise<T[]>, item
   void fetchFresh(fetcher).catch(() => {})
 }
 
+/** Puts an answer the server just gave in place of the remembered one, also over a request still on its way. */
+function replaceAnswer<T>(fetcher: () => Promise<T>, answer: T): void {
+  inFlight.delete(fetcher)
+  versions.set(fetcher, (versions.get(fetcher) ?? 0) + 1)
+  answers.set(fetcher, answer)
+}
+
 export function forgetAnswers(): void {
   generation++
   answers.clear()
@@ -242,6 +249,43 @@ export const getMyPublicLetters = () => call<MyPublicLetter[]>('/api/public-lett
 
 /** When the cards open, and the server's clock now, so the countdown is right even on a phone whose clock is off. */
 export const getReveal = () => call<{ revealAt: string; now: string }>('/api/reveal')
+
+/** The reveal time as the president sees it: what it is now, the default it falls back to, and the server's clock. */
+export interface RevealSetting {
+  revealAt: string
+  defaultRevealAt: string
+  /** Whether the president changed it, so that it differs from the default. */
+  overridden: boolean
+  now: string
+}
+
+/** The president only; anybody else is refused (403). */
+export const getRevealSetting = () => call<RevealSetting>('/api/admin/reveal')
+
+/** After the reveal time changed: everything that depends on it is loaded again, for the screens that come next. */
+function revealChanged(setting: RevealSetting): RevealSetting {
+  replaceAnswer(getRevealSetting, setting)
+  refreshAnswers(getReveal, getTree, getPublicTree)
+  return setting
+}
+
+/** A new reveal instant, with its offset (e.g. "2026-12-17T18:00:00+09:00"). One already past opens the trees at once. */
+export async function setRevealAt(revealAt: string): Promise<RevealSetting> {
+  return revealChanged(await call<RevealSetting>('/api/admin/reveal', { revealAt }, 'PUT'))
+}
+
+/** Back to the default reveal time. */
+export async function resetRevealAt(): Promise<RevealSetting> {
+  return revealChanged(await call<RevealSetting>('/api/admin/reveal', undefined, 'DELETE'))
+}
+
+/** The server explains its refusals of a reveal time itself (bad format, too far ahead, not the president). */
+export function adminErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.reason) return error.reason
+  if (error instanceof ApiError && error.status === 403) return '대표만 바꿀 수 있어요.'
+  if (error instanceof ApiError && error.status === 400) return '공개 시각을 다시 확인해 주세요.'
+  return errorMessage(error)
+}
 
 /** Before the reveal the recipient learns nothing about their tree, not even how many papers it holds. */
 export type Tree<Card = ReceivedCard> = { revealed: true; cards: Card[] } | { revealed: false }
