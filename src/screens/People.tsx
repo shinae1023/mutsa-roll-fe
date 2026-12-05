@@ -10,8 +10,8 @@ export default function People() {
     <>
       <h1>누구에게 쓸까요?</h1>
       <a className="all-card" href="#/write/all">
-        <span className="all-card-title">🎄 모두에게</span>
-        <span className="all-card-sub">공용 트리에 걸려 모두가 함께 읽는 편지</span>
+        <span className="all-card-title">🎄 공용 트리에 걸기</span>
+        <span className="all-card-sub">모두가 함께 읽는 공용 트리에 편지를 걸어요</span>
       </a>
       <Status error={error} loading={!data} retry={reload} />
       {groups.map((group) => (

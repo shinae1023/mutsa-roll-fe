@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getMyPapers, getMyPublicLetters } from '../api'
 import { Badges, Status, useLoad } from '../components'
 import { sentNotice } from '../draft'
-import { mergeMyLetters, TO_ALL } from '../letters'
+import { mergeMyLetters, ON_PUBLIC_TREE } from '../letters'
 import { PART_LABEL, STATIONERY } from '../types'
 
 const dateFormat = new Intl.DateTimeFormat('ko', { dateStyle: 'medium', timeStyle: 'short' })
@@ -46,8 +46,7 @@ export default function Mine() {
                 </>
               ) : (
                 <>
-                  <strong>To. {TO_ALL}</strong>
-                  <span>🌲 공용 트리</span>
+                  <strong>{ON_PUBLIC_TREE}</strong>
                 </>
               )}
             </div>

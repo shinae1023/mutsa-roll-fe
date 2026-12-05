@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { errorMessage, getRecipients } from '../api'
 import { Badges, Status, useLoad } from '../components'
 import { loadDraft, saveDraft, sentNotice, submitDraft, type Draft, type DraftTarget } from '../draft'
-import { TO_ALL } from '../letters'
 import { graphemeCount, isBlankContent, MAX_CONTENT_LENGTH } from '../text'
 import { PART_LABEL, STATIONERY } from '../types'
 
@@ -90,8 +89,8 @@ export default function Compose({ authorId, target }: { authorId: number; target
         </h1>
       ) : (
         <>
-          <h1 className="to">To. {TO_ALL}</h1>
-          <p className="notice to-all-hint">🌲 공용 트리에 걸려 12월 17일 18:00에 모두에게 공개돼요</p>
+          <h1 className="to">🌲 공용 트리에 걸기</h1>
+          <p className="notice to-all-hint">12월 17일 18:00에 공용 트리가 열리면 모두가 함께 읽어요</p>
         </>
       )}
       <form onSubmit={submit}>

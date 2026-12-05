@@ -30,10 +30,10 @@ describe('labels on the public tree', () => {
     ...patch,
   })
 
-  it('addresses a letter to everyone, from its writer or 익명', () => {
-    expect(publicCardLabels(card({}))).toEqual({ to: 'To. 모두에게', from: 'From. 익명', shared: false })
+  it('labels a letter hung on the public tree, from its writer or 익명', () => {
+    expect(publicCardLabels(card({}))).toEqual({ to: '🌲 공용 트리에 건 편지', from: 'From. 익명', shared: false })
     expect(publicCardLabels(card({ senderName: '홍대표' }))).toEqual({
-      to: 'To. 모두에게',
+      to: '🌲 공용 트리에 건 편지',
       from: 'From. 홍대표',
       shared: false,
     })

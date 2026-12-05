@@ -326,10 +326,10 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
         await shot(page, `${role}-3-mine`)
       }))
   }
-  await test.step('아기사자: 모두에게 익명 편지 쓰기, 공용 트리는 공개 전 잠김', () =>
+  await test.step('아기사자: 공용 트리에 익명 편지 걸기, 공용 트리는 공개 전 잠김', () =>
     inPhone(browser, phone, MEMBER, async (page) => {
       // Set apart above the 운영진, and not one of the name cards.
-      const toAll = page.getByRole('link', { name: /모두에게/ })
+      const toAll = page.getByRole('link', { name: /공용 트리에 걸기/ })
       await expect(toAll).toBeVisible()
       const allBox = (await toAll.boundingBox())!
       const staffBox = (await page.getByRole('heading', { name: '운영진', exact: true }).boundingBox())!
@@ -337,8 +337,8 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
       await expect(page.locator('.name-card')).toHaveCount(6)
       await toAll.tap()
 
-      await expect(page.getByRole('heading', { name: 'To. 모두에게' })).toBeVisible()
-      await expect(page.getByText('공용 트리에 걸려 12월 17일 18:00에 모두에게 공개돼요')).toBeVisible()
+      await expect(page.getByRole('heading', { name: '🌲 공용 트리에 걸기' })).toBeVisible()
+      await expect(page.getByText('12월 17일 18:00에 공용 트리가 열리면 모두가 함께 읽어요')).toBeVisible()
       await expect(page.getByRole('radio', { name: TO_ALL.stationery })).toBeChecked()
       const send = page.getByRole('button', { name: '등록하기' })
       await expect(send).toBeDisabled()
@@ -346,19 +346,19 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
       await page.getByLabel('내용').fill(TO_ALL.content)
       await expect(page.getByText(/^\d+ \/ 500자$/)).toBeVisible()
       await checkLayout(page, 'compose to everyone')
-      await shot(page, '아기사자-모두에게-1-compose')
+      await shot(page, '아기사자-공용트리-1-compose')
       await send.dblclick()
 
       // In the same list as the paper to 박프론, newest first.
       await expect(page.getByRole('status')).toHaveText(/보냈어요/)
       const mine = page.locator('.my-papers li')
       await expect(mine).toHaveCount(2)
-      await expect(mine.first()).toContainText('To. 모두에게')
+      await expect(mine.first()).toContainText('🌲 공용 트리에 건 편지')
       await expect(mine.first().locator('.paper-body')).toHaveText(TO_ALL.content)
       await expect(mine.first().locator('.tag')).toHaveText('익명')
       await expect(mine.nth(1)).toContainText(`To. ${STAFF.name}`)
       await checkLayout(page, 'mine with a letter to everyone')
-      await shot(page, '아기사자-모두에게-2-mine')
+      await shot(page, '아기사자-공용트리-2-mine')
 
       // The public tree is locked like any other: the countdown and no cards.
       const locked = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/public-tree')
@@ -371,7 +371,7 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
       await expect(page.locator('.hung')).toHaveCount(0)
       await expect(page.getByTestId('christmas-tree')).not.toContainText(/\d/)
       await checkLayout(page, 'locked public tree')
-      await shot(page, '아기사자-모두에게-3-public-locked')
+      await shot(page, '아기사자-공용트리-3-public-locked')
     }))
 
   // Each tree already has the one paper written above.
@@ -493,12 +493,12 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
     }
     return found
   }
-  const letterCard = `To. 모두에게||From. 익명|${TO_ALL.content}`
+  const letterCard = `🌲 공용 트리에 건 편지||From. 익명|${TO_ALL.content}`
   const sharedFrom = shared.sender === '익명' ? '익명' : shared.who.name
   const sharedCard = `To. ${PRESIDENT.name}|공유된 편지|From. ${sharedFrom}|${shared.content}`
 
   // Everyone sees it, not only the two people involved.
-  await test.step('파트원: 9 공용 트리에서 모두에게 쓴 편지와 공유된 편지 보기', () =>
+  await test.step('파트원: 9 공용 트리에서 직접 건 편지와 공유된 편지 보기', () =>
     inPhone(browser, phone, MEMBER, async (page) => {
       const found = await publicCards(page, 2)
       expect(found.sort()).toEqual([letterCard, sharedCard].sort())

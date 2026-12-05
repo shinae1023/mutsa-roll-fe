@@ -1,7 +1,7 @@
 import type { MyPaper, MyPublicLetter, PublicCard } from './types'
 
-/** "To. 모두에게": how a letter to everyone is addressed, wherever it shows. */
-export const TO_ALL = '모두에게'
+/** How a letter hung on the public tree is labelled wherever it shows, in place of "To. 누구". */
+export const ON_PUBLIC_TREE = '🌲 공용 트리에 건 편지'
 
 /** The sender line: the name, or 익명 when the writer chose to stay anonymous. */
 export const fromLabel = (senderName?: string) => `From. ${senderName ?? '익명'}`
@@ -10,13 +10,13 @@ export const fromLabel = (senderName?: string) => `From. ${senderName ?? '익명
 export function publicCardLabels(card: PublicCard): { to: string; from: string; shared: boolean } {
   const shared = card.kind === 'SHARED'
   return {
-    to: `To. ${shared ? (card.recipientName ?? '') : TO_ALL}`,
+    to: shared ? `To. ${card.recipientName ?? ''}` : ON_PUBLIC_TREE,
     from: fromLabel(card.senderName),
     shared,
   }
 }
 
-/** One of my letters: a paper to a member, or a letter to everyone. */
+/** One of my letters: a paper to a member, or a letter hung on the public tree. */
 export type MyLetter = ({ kind: 'paper' } & MyPaper) | ({ kind: 'all' } & MyPublicLetter)
 
 /** Both kinds in one list, newest first; letters written at the same instant keep the server's order. */
