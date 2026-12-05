@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { errorMessage, getRecipients } from '../api'
+import { errorMessage, getRecipients, getReveal } from '../api'
 import { Badges, Status, useLoad } from '../components'
 import { loadDraft, saveDraft, sentNotice, submitDraft, type Draft, type DraftTarget } from '../draft'
+import { publicLetterHint } from '../reveal'
 import { graphemeCount, isBlankContent, MAX_CONTENT_LENGTH } from '../text'
 import { PART_LABEL, STATIONERY } from '../types'
 
 /** Writing to one member, or to everyone (target 'all': a letter for the public tree). */
 export default function Compose({ authorId, target }: { authorId: number; target: DraftTarget }) {
   const { data, error, reload } = useLoad(getRecipients)
+  const reveal = useLoad(getReveal).data
   const recipient = target === 'all' ? undefined : data?.find((m) => m.id === target)
   const [draft, setDraft] = useState<Draft>(() => loadDraft(authorId, target))
   const [sending, setSending] = useState(false)
@@ -90,7 +92,7 @@ export default function Compose({ authorId, target }: { authorId: number; target
       ) : (
         <>
           <h1 className="to">🌲 공용 트리에 걸기</h1>
-          <p className="notice to-all-hint">12월 17일 18:00에 공용 트리가 열리면 모두가 함께 읽어요</p>
+          <p className="notice to-all-hint">{publicLetterHint(reveal ? Date.parse(reveal.revealAt) : null)}</p>
         </>
       )}
       <form onSubmit={submit}>

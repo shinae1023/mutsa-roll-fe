@@ -160,7 +160,7 @@ function Main({
         ) : tab === '#/mine' ? (
           <Mine />
         ) : tab === '#/tree' ? (
-          <TreeScreen memberId={member.id} />
+          <TreeScreen memberId={member.id} memberName={member.name} />
         ) : tab === '#/public' ? (
           <PublicTree memberId={member.id} />
         ) : (

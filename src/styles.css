@@ -245,6 +245,44 @@ textarea.letter::placeholder { color: currentColor; opacity: 0.6; }
 .waiting { margin: 8px 0 12px; text-align: center; font-size: 1.05rem; line-height: 1.6; }
 .countdown { text-align: center; }
 .countdown .waiting { margin-bottom: 4px; }
+/* The waiting screen: four big boxes, days to seconds; four fit side by side on a 320px phone. */
+.countdown-units {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 340px;
+  margin: 10px auto 6px;
+}
+.countdown-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 10px 2px 6px;
+  border: 2px solid #f6c45399;
+  border-radius: 14px;
+  background: linear-gradient(#ffffff1f, #ffffff0a);
+  box-shadow: inset 0 -3px 0 #c0392b88;
+}
+.countdown-value {
+  color: var(--gold);
+  font-size: clamp(1.6rem, 9vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 12px rgba(246, 196, 83, 0.45);
+}
+.countdown-label { font-size: 0.8rem; color: #d9e7df; }
+.countdown-soon {
+  margin: 10px 0 6px;
+  color: var(--gold);
+  font-size: 1.9rem;
+  font-weight: 800;
+  text-shadow: 0 0 14px rgba(246, 196, 83, 0.6);
+}
+.locked-note { margin-top: 10px; }
+/* Snow over the whole waiting screen, under the tab bar; taps go through it. */
+.snowfall { position: fixed; inset: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; }
 .countdown-time {
   margin: 0 0 8px;
   color: var(--gold);
@@ -295,6 +333,75 @@ textarea.letter::placeholder { color: currentColor; opacity: 0.6; }
 }
 .tree-pot { margin-top: -6px; position: relative; z-index: -1; }
 @media (prefers-reduced-motion: reduce) { .garland .lights { animation: none; } }
+
+/* Lights off while the tree waits for the reveal. */
+.tree.lights-off .garland .lights { animation: none; opacity: 0.18; }
+.tree.lights-off .ornament { filter: brightness(0.55) saturate(0.6); }
+.tree.lights-off .tree-star { filter: grayscale(0.6) brightness(0.65); }
+
+/* The moment it opens: lights on from the top down, the star flares, then the cards drop in one by one. */
+.tree.lights-turning-on .tree-star { animation: star-flare 900ms ease-out both; }
+.tree.lights-turning-on .tier > .garland,
+.tree.lights-turning-on .ornament {
+  animation: light-up 700ms ease-out both;
+  animation-delay: calc(var(--tier, 0) * 60ms);
+}
+.tree.lights-turning-on .hung {
+  transform-origin: 50% -8px;
+  animation: hang-in 600ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: var(--drop-delay, 0ms);
+}
+@keyframes star-flare {
+  0% { scale: 0.6; filter: grayscale(0.6) brightness(0.65); }
+  45% { scale: 1.35; filter: drop-shadow(0 0 24px #ffe38a) brightness(1.5); }
+  100% { scale: 1; filter: drop-shadow(0 0 10px rgba(255, 214, 102, 0.75)); }
+}
+@keyframes light-up {
+  0% { opacity: 0.4; filter: brightness(0.55) saturate(0.6); }
+  50% { opacity: 1; filter: brightness(1.6) drop-shadow(0 0 6px #ffd76a); }
+  100% { opacity: 1; filter: none; }
+}
+@keyframes hang-in {
+  0% { opacity: 0; transform: translateY(-36px) rotate(-14deg); }
+  55% { opacity: 1; transform: translateY(3px) rotate(7deg); }
+  80% { transform: translateY(0) rotate(-3deg); }
+  100% { opacity: 1; transform: none; }
+}
+.reveal-message {
+  position: fixed;
+  top: 34%;
+  left: 50%;
+  z-index: 20;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 14px 22px;
+  border: 3px solid var(--gold);
+  border-radius: 18px;
+  background: #0f2a22ee;
+  box-shadow: 0 0 0 3px var(--berry), 0 0 32px rgba(246, 196, 83, 0.5);
+  color: var(--gold);
+  font-size: 1.35rem;
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+  animation: reveal-message 4000ms ease-in-out both;
+}
+@keyframes reveal-message {
+  0% { opacity: 0; scale: 0.7; }
+  10% { opacity: 1; scale: 1.06; }
+  16% { scale: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree.lights-turning-on .tree-star,
+  .tree.lights-turning-on .tier > .garland,
+  .tree.lights-turning-on .ornament,
+  .tree.lights-turning-on .hung,
+  .reveal-message { animation: none; }
+}
 .hung {
   position: relative;
   display: flex;
@@ -312,11 +419,42 @@ textarea.letter::placeholder { color: currentColor; opacity: 0.6; }
 /* The string it hangs by. */
 .hung::before { content: ''; position: absolute; bottom: 100%; left: 50%; width: 2px; height: 8px; background: var(--gold); }
 button.hung { cursor: pointer; }
-button.hung.opened { opacity: 0.85; }
+/* Read: calm and a little faded. Not read yet: a warm glow and a NEW ribbon. */
+button.hung.opened { opacity: 0.8; border-color: #f6c45399; }
+button.hung.unread { box-shadow: 0 0 0 2px #fff6d240, 0 0 14px 2px rgba(246, 196, 83, 0.7); }
+.new-ribbon {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  padding: 1px 5px;
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  background: var(--berry);
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.5px;
+  rotate: 12deg;
+  pointer-events: none;
+}
 /* Only the icon of an unopened card sways: the button itself stays still to be tapped. */
-button.hung:not(.opened) span { display: inline-block; animation: sway 1.5s ease-in-out infinite alternate; }
+button.hung:not(.opened) .hung-icon { display: inline-block; animation: sway 1.5s ease-in-out infinite alternate; }
 @keyframes sway { from { rotate: -10deg; } to { rotate: 10deg; } }
-@media (prefers-reduced-motion: reduce) { button.hung:not(.opened) span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { button.hung:not(.opened) .hung-icon { animation: none; } }
+
+.unread-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; margin: 4px 0 8px; }
+.unread-count { margin: 0; font-weight: 700; }
+.unread-count strong { color: var(--gold); font-size: 1.15rem; }
+.unread-next { padding: 6px 14px; font-size: 0.9rem; background: var(--berry); border-color: var(--gold); }
+
+/* Saving letters as pictures. */
+.save-image { display: grid; gap: 6px; }
+.save-image-button { background: var(--pine); border-color: var(--gold); }
+.save-note { margin: 0; padding: 6px 10px; border-radius: 10px; background: #ffffff1f; font-size: 0.85rem; text-align: center; }
+.save-note.success { background: #0b1d2ad9; color: #fff; border-radius: 999px; }
+.save-note.error { background: #6d201a; color: #fff; }
+.save-all { margin-top: 18px; }
 
 .card-dialog {
   width: min(440px, calc(100% - 32px));

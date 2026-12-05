@@ -49,6 +49,20 @@ export function formatKst(at: Date | number): string {
   return `${year}년 ${month}월 ${day}일 (${WEEKDAYS[weekday]}) ${period} ${h12}:${two(minute)}`
 }
 
+/** "12월 17일 (목) 오후 6시", or "12월 17일 (목) 오후 6시 30분", in Korean time: for sentences shown to everyone. */
+export function formatRevealDay(at: Date | number): string {
+  const { month, day, weekday, hour, minute } = kstFields(at)
+  const period = hour < 12 ? '오전' : '오후'
+  const h12 = hour % 12 === 0 ? 12 : hour % 12
+  return `${month}월 ${day}일 (${WEEKDAYS[weekday]}) ${period} ${h12}시${minute === 0 ? '' : ` ${minute}분`}`
+}
+
+/** The hint over a letter to everyone; without the reveal time yet, the planned one. */
+export function publicLetterHint(revealAt: Date | number | null): string {
+  const when = revealAt === null ? '12월 17일 18:00' : formatRevealDay(revealAt)
+  return `${when}에 공용 트리가 열리면 모두가 함께 읽어요`
+}
+
 /** "…로" or "…으로" after a time from formatKst: "6:00" reads 여섯 시, "6:30" reads 여섯 시 삼십 분. */
 function withRo(at: Date | number): string {
   return `${formatKst(at)}${kstFields(at).minute === 0 ? '로' : '으로'}`

@@ -247,8 +247,15 @@ export async function writePublicLetter(request: PublicLetterRequest): Promise<P
 }
 export const getMyPublicLetters = () => call<MyPublicLetter[]>('/api/public-letters/mine')
 
-/** When the cards open, and the server's clock now, so the countdown is right even on a phone whose clock is off. */
-export const getReveal = () => call<{ revealAt: string; now: string }>('/api/reveal')
+/**
+ * When the cards open, and the server's clock now, so the countdown is right even on a phone whose clock is off.
+ * receivedAt is the phone's clock when the answer arrived: the two together give how far the phone is off, even for
+ * an answer remembered from earlier.
+ */
+export const getReveal = async () => ({
+  ...(await call<{ revealAt: string; now: string }>('/api/reveal')),
+  receivedAt: Date.now(),
+})
 
 /** The reveal time as the president sees it: what it is now, the default it falls back to, and the server's clock. */
 export interface RevealSetting {
