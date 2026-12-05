@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Member } from '../types'
 import Arrival from './Arrival'
 import { EVENTS, SOUNDTRACK } from './content'
-import { useSoundtrack } from './effects'
+import { Ambience } from './ambience'
+import { Particles, useSoundtrack } from './effects'
 import Ending from './Ending'
+import { useReportFonts } from './fonts'
 import Memories from './Memories'
 import Opening from './Opening'
 import Player from './Player'
@@ -38,6 +40,8 @@ export default function Report({
   const [fromOpening, setFromOpening] = useState(false)
 
   useSoundtrack(SOUNDTRACK, phase !== 'arrival')
+  // The envelope waits a moment for the report's type, so that no title changes font while it moves in.
+  const fontsReady = useReportFonts()
 
   useEffect(() => {
     const el = dialog.current!
@@ -77,7 +81,7 @@ export default function Report({
       }}
     >
       <div className="rp-column">
-        {phase === 'arrival' && (
+        {phase === 'arrival' && fontsReady && (
           <Arrival
             onOpen={() => {
               setFromOpening(true)
@@ -87,6 +91,14 @@ export default function Report({
           />
         )}
         {phase === 'opening' && <Opening onDone={() => toList()} />}
+        {phase === 'opening' && fromOpening && (
+          // The letter has just burst: its flash fades into the first slide while the shards fly out over it.
+          <div className="rp-aftermath" aria-hidden="true">
+            <div className="rp-aftermath-flash" />
+            <div className="rp-aftermath-shock" />
+            <Particles kind="shatter" />
+          </div>
+        )}
         {phase === 'list' && (
           <Memories
             enter={fromOpening}
@@ -133,6 +145,8 @@ export default function Report({
             }}
           />
         )}
+        {/* String lights only where nothing sits along the top edge (not over the stories' buttons). */}
+        <Ambience lights={phase === 'arrival' || phase === 'list' || phase === 'ending'} />
       </div>
     </dialog>
   )
