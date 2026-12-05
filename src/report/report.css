@@ -1,0 +1,138 @@
+/*
+ * 2026 멋사 연말 보고서. Loaded with the report only (a chunk of its own), never with the app.
+ * Everything that moves moves by transform and opacity; sizes follow the phone-width column (cqw).
+ */
+
+dialog.rp {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #05070d;
+  color: #fff;
+  overscroll-behavior: contain;
+  -webkit-tap-highlight-color: transparent;
+  --rp-gold: #f6c453;
+  --rp-berry: #c0392b;
+  --rp-cream: #fff8ea;
+  --rp-ink: #2b2118;
+  --rp-top: calc(env(safe-area-inset-top) + 8px);
+}
+dialog.rp::backdrop { background: #05070d; }
+dialog.rp[open] { display: flex; align-items: center; justify-content: center; }
+
+.rp-column {
+  position: relative;
+  flex: none;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  background: #070b16;
+}
+@media (min-width: 600px) and (min-height: 640px) {
+  dialog.rp[open] { background: radial-gradient(circle at 50% 30%, #18203a, #05070d 70%); }
+  .rp-column { height: min(100% - 40px, 900px); border-radius: 32px; box-shadow: 0 30px 80px #000c, 0 0 0 1px #ffffff1f; }
+}
+
+.rp .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+  pointer-events: none;
+}
+
+.rp-phase { position: absolute; inset: 0; animation: rp-fade-in 420ms ease both; }
+@keyframes rp-fade-in { from { opacity: 0; } }
+@keyframes rp-rise-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes rp-pop-in {
+  0% { opacity: 0; transform: scale(0.3); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.rp-kicker { margin: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; color: #ffffffb8; }
+
+/* Buttons */
+.rp-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffe08a, var(--rp-gold) 45%, #e9a23b);
+  color: var(--rp-ink);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  box-shadow: 0 10px 30px #f6c45359, inset 0 -3px 0 #0000001f;
+  cursor: pointer;
+}
+.rp-cta:active { transform: scale(0.97); }
+.rp-ghost {
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 1.5px solid #ffffff80;
+  border-radius: 999px;
+  background: #0000004d;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rp-text-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #ffffff59;
+  border-radius: 999px;
+  background: #0000004d;
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rp-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #ffffff59;
+  border-radius: 50%;
+  background: #00000066;
+  color: #fff;
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.rp button:focus-visible { outline: 3px solid #8ec5ff; outline-offset: 2px; }
+.rp-particles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Less motion: no Ken Burns, parallax, confetti or fireworks; plain fades, and everything still there. */
+@media (prefers-reduced-motion: reduce) {
+  .rp *,
+  .rp *::before,
+  .rp *::after { animation: none !important; transition: none !important; }
+  .rp .rp-phase { animation: rp-fade-in 300ms ease both !important; }
+}
