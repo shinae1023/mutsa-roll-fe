@@ -1,0 +1,6 @@
+/* 2026 멋사 연말 보고서: one memory playing. */
+
+/* ── Player ─────────────────────────────────────────────────────────────── */
+
+.rp-player { overflow: hidden; background: #000; touch-action: none; }
+.rp-stage { position: absolute; inset: 0; overflow: hidden; }
