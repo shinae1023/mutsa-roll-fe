@@ -16,7 +16,7 @@ import {
 } from './api'
 import { Badges } from './components'
 import { clearAllDrafts } from './draft'
-import { ADMIN_HASH, screenOf, TABS } from './routes'
+import { ADMIN_HASH, screenOf, tabOf, TABS, TREE_VIEWS } from './routes'
 import Admin from './screens/Admin'
 import ChangeCode from './screens/ChangeCode'
 import Compose from './screens/Compose'
@@ -115,6 +115,11 @@ function Main({
   const screen = screenOf(hash, member.president)
   const writing = screen.kind === 'write'
   const tab = screen.kind === 'tab' ? screen.hash : null
+  // The tree tab goes back to whichever tree was looked at last.
+  const [lastTree, setLastTree] = useState(TREE_VIEWS[0].hash)
+  useEffect(() => {
+    if (tab && tabOf(tab) === '#/tree') setLastTree(tab)
+  }, [tab])
 
   // Somebody else typing the president's page: the address goes back to the first tab, which is what they see.
   useEffect(() => {
@@ -160,9 +165,15 @@ function Main({
         ) : tab === '#/mine' ? (
           <Mine />
         ) : tab === '#/tree' ? (
-          <TreeScreen memberId={member.id} memberName={member.name} />
+          <>
+            <TreeSwitch current={tab} />
+            <TreeScreen memberId={member.id} memberName={member.name} />
+          </>
         ) : tab === '#/public' ? (
-          <PublicTree memberId={member.id} />
+          <>
+            <TreeSwitch current={tab} />
+            <PublicTree memberId={member.id} />
+          </>
         ) : (
           <People />
         )}
@@ -171,7 +182,11 @@ function Main({
       {!writing && (
         <nav className="tabs">
           {TABS.map((t) => (
-            <a key={t.hash} href={t.hash} aria-current={t.hash === tab ? 'page' : undefined}>
+            <a
+              key={t.hash}
+              href={t.hash === '#/tree' ? lastTree : t.hash}
+              aria-current={tab && t.hash === tabOf(tab) ? 'page' : undefined}
+            >
               <span aria-hidden="true">{t.icon}</span>
               {t.label}
             </a>
@@ -179,5 +194,27 @@ function Main({
         </nav>
       )}
     </div>
+  )
+}
+
+/** My tree or the shared one, side by side at the top of the tree tab. */
+function TreeSwitch({ current }: { current: string }) {
+  return (
+    <nav className="tree-switch" aria-label="트리 고르기">
+      {TREE_VIEWS.map((v) => (
+        <a
+          key={v.hash}
+          href={v.hash}
+          // Switching trees replaces the address, so the back button leaves the tab instead of flipping between trees.
+          onClick={(e) => {
+            e.preventDefault()
+            if (v.hash !== current) location.replace(v.hash)
+          }}
+          aria-current={v.hash === current ? 'page' : undefined}
+        >
+          <span aria-hidden="true">{v.icon}</span> {v.label}
+        </a>
+      ))}
+    </nav>
   )
 }

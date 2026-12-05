@@ -66,7 +66,7 @@ html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   bottom: 0;
   z-index: 10;
   display: grid;
-  /* One column per tab: four fit on a 320px wide phone, each label on at most two lines. */
+  /* One column per tab: they fit on a 320px wide phone, each label on at most two lines. */
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   background: #0a1f19;
@@ -87,6 +87,31 @@ html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   line-height: 1.3;
 }
 .tabs a[aria-current='page'] { color: var(--gold); font-weight: 700; background: #17382d; }
+
+/* My tree / the shared tree, at the top of the tree tab. */
+.tree-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 12px 0 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #0a1f19;
+  border: 1px solid #2c5446;
+}
+.tree-switch a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  color: #cfe0d6;
+  text-decoration: none;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+.tree-switch a[aria-current='page'] { background: var(--berry); color: #fff; font-weight: 700; }
 
 .button {
   display: inline-flex;
