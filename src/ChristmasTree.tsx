@@ -34,16 +34,26 @@ const ORNAMENTS: { kind: OrnamentKind; left: number; top: number }[][] = [
  * and a patterned pot. Cards are laid out in rows (see {@link treeRows}) on top of the branches, so however many there
  * are, none overlaps another and every one can be tapped; the tree just grows taller.
  */
-export function ChristmasTree<T>({ items, render }: { items: T[]; render: (item: T) => ReactNode }) {
+export function ChristmasTree<T>({
+  items,
+  render,
+  lights = 'on',
+}: {
+  items: T[]
+  render: (item: T) => ReactNode
+  /** Off while the tree waits for the reveal; 'turning-on' plays the moment it opens. */
+  lights?: 'off' | 'turning-on' | 'on'
+}) {
   const rows = treeRows(items)
   return (
-    <div className="tree" data-testid="christmas-tree">
+    <div className={`tree lights-${lights}`} data-testid="christmas-tree">
       <TreeStar />
       {rows.map((row, index) => (
         <div
           key={index}
           className={`tier${index === 0 ? ' top' : ''}`}
-          style={{ width: `${layerWidth(index, rows.length)}%` }}
+          // --tier lets the lights come on from the top down when the tree opens.
+          style={{ width: `${layerWidth(index, rows.length)}%`, ['--tier' as string]: Math.min(index, 8) }}
         >
           <Foliage top={index === 0} />
           <Garland flip={index % 2 === 1} top={index === 0} />

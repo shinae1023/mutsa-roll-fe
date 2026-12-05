@@ -1,0 +1,216 @@
+<!doctype html>
+<!--
+  The link preview image (public/og.png, 1200x630) and, with ?icon=SIZE, the app icon (a square of SIZE px).
+  Regenerate with `node scripts/make-og.mjs`. Colours follow src/styles.css. Text uses Apple SD Gothic Neo (macOS).
+-->
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      :root {
+        --night: #0f2a22;
+        --pine: #1f6b45;
+        --berry: #c0392b;
+        --gold: #f6c453;
+        --cream: #fff8ea;
+        --ink: #2b2118;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: 'Apple SD Gothic Neo', 'AppleSDGothicNeo', 'Noto Sans KR', sans-serif;
+        color: var(--cream);
+        -webkit-font-smoothing: antialiased;
+      }
+      .og {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 520px 420px at 870px 330px, #1f6b4538, transparent 70%),
+          linear-gradient(#0b1d2a, #0f2a22 75%);
+      }
+      .snow, .snow-svg { position: absolute; inset: 0; }
+      .ground {
+        position: absolute;
+        left: -60px;
+        right: -60px;
+        bottom: -150px;
+        height: 230px;
+        border-radius: 50% 50% 0 0 / 70% 70% 0 0;
+        background: linear-gradient(#f3f6f8, #d9e4ea);
+        box-shadow: 0 -6px 40px #ffffff22;
+      }
+      .text {
+        position: absolute;
+        left: 84px;
+        top: 0;
+        bottom: 60px;
+        width: 600px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 40px;
+        font-weight: 700;
+        color: var(--gold);
+        letter-spacing: -0.5px;
+      }
+      .kicker .line { width: 46px; height: 4px; border-radius: 2px; background: var(--berry); }
+      h1 {
+        margin: 6px 0 0;
+        font-size: 132px;
+        line-height: 1.08;
+        font-weight: 800;
+        letter-spacing: -4px;
+        color: var(--cream);
+        text-shadow: 0 4px 0 #0b1d2a, 0 0 40px #f6c45333;
+      }
+      .sub { margin: 22px 0 0; font-size: 32px; font-weight: 500; color: #d7e6dc; letter-spacing: -0.5px; }
+      .date {
+        align-self: flex-start;
+        margin-top: 30px;
+        padding: 10px 26px 11px;
+        border: 3px solid var(--gold);
+        border-radius: 999px;
+        background: var(--berry);
+        color: #fff;
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+        box-shadow: 0 6px 0 #7d241b;
+      }
+      .date b { color: var(--gold); font-weight: 800; }
+      .tree { position: absolute; right: 70px; bottom: 34px; width: 450px; height: 570px; }
+
+      /* Icon mode: just the tree with its star, on the night sky. */
+      .icon { position: relative; overflow: hidden; background: linear-gradient(#0b1d2a, #0f2a22 75%); }
+      .icon .tree { right: auto; bottom: auto; inset: 8% 12% 7% 12%; width: auto; height: auto; }
+    </style>
+  </head>
+  <body>
+    <div id="stage" class="og">
+      <svg class="snow-svg" id="snow" width="100%" height="100%" aria-hidden="true"></svg>
+      <div class="ground" id="ground"></div>
+      <div class="text" id="text">
+        <div class="kicker"><span class="line"></span>멋쟁이사자처럼 홍익대</div>
+        <h1>롤링페이퍼</h1>
+        <p class="sub">크리스마스 트리에 마음을 걸어요</p>
+        <div class="date"><b>12.17</b> 18:00 공개</div>
+      </div>
+      <svg class="tree" id="tree" viewBox="0 0 450 570" aria-hidden="true">
+        <defs>
+          <radialGradient id="glow">
+            <stop offset="0" stop-color="#f6c453" stop-opacity="0.75" />
+            <stop offset="1" stop-color="#f6c453" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="leaf" x1="0" x2="1">
+            <stop offset="0" stop-color="#2a8a58" />
+            <stop offset="0.55" stop-color="#1f6b45" />
+            <stop offset="1" stop-color="#15523a" />
+          </linearGradient>
+        </defs>
+        <!-- trunk -->
+        <rect x="200" y="478" width="50" height="62" rx="6" fill="#6b4226" />
+        <!-- three tiers, back to front -->
+        <path d="M225 250 L415 500 Q225 530 35 500 Z" fill="url(#leaf)" stroke="#0e3d2a" stroke-width="4" stroke-linejoin="round" />
+        <path d="M225 150 L370 360 Q225 388 80 360 Z" fill="url(#leaf)" stroke="#0e3d2a" stroke-width="4" stroke-linejoin="round" />
+        <path d="M225 62 L320 228 Q225 250 130 228 Z" fill="url(#leaf)" stroke="#0e3d2a" stroke-width="4" stroke-linejoin="round" />
+        <!-- snow on the tips -->
+        <path d="M100 358 Q225 384 350 358 Q342 372 330 368 Q225 392 120 368 Q108 372 100 358 Z" fill="#f3f6f8" opacity="0.9" />
+        <path d="M58 498 Q225 526 392 498 Q384 514 370 509 Q225 536 80 509 Q66 514 58 498 Z" fill="#f3f6f8" opacity="0.9" />
+        <path d="M146 226 Q225 246 304 226 Q298 238 288 235 Q225 252 162 235 Q152 238 146 226 Z" fill="#f3f6f8" opacity="0.9" />
+        <!-- garlands -->
+        <g fill="none" stroke="#f6c453" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 11">
+          <path d="M160 190 Q230 222 296 186" />
+          <path d="M120 300 Q235 350 338 296" />
+          <path d="M86 430 Q230 486 372 424" />
+        </g>
+        <!-- ornaments -->
+        <g>
+          <circle cx="182" cy="170" r="11" fill="#c0392b" /><circle cx="178" cy="166" r="3.5" fill="#fff" opacity="0.6" />
+          <circle cx="268" cy="206" r="10" fill="#f6c453" /><circle cx="264" cy="202" r="3" fill="#fff" opacity="0.7" />
+          <circle cx="150" cy="320" r="12" fill="#f6c453" /><circle cx="146" cy="316" r="3.5" fill="#fff" opacity="0.7" />
+          <circle cx="318" cy="330" r="11" fill="#c0392b" /><circle cx="314" cy="326" r="3.5" fill="#fff" opacity="0.6" />
+          <circle cx="232" cy="292" r="10" fill="#e8f1ff" /><circle cx="229" cy="289" r="3" fill="#fff" />
+          <circle cx="112" cy="462" r="12" fill="#c0392b" /><circle cx="108" cy="458" r="3.5" fill="#fff" opacity="0.6" />
+          <circle cx="340" cy="470" r="12" fill="#f6c453" /><circle cx="336" cy="466" r="3.5" fill="#fff" opacity="0.7" />
+          <circle cx="226" cy="420" r="11" fill="#e8f1ff" /><circle cx="223" cy="417" r="3" fill="#fff" />
+        </g>
+        <!-- little letters hanging from the branches -->
+        <g id="cards">
+          <g transform="translate(196 228) rotate(-8)">
+            <line x1="0" y1="-14" x2="0" y2="0" stroke="#f6c453" stroke-width="2.5" />
+            <rect x="-24" y="0" width="48" height="36" rx="5" fill="#fff8ea" stroke="#c0392b" stroke-width="3" />
+            <path d="M-24 3 L0 20 L24 3" fill="none" stroke="#c0392b" stroke-width="2.5" />
+          </g>
+          <g transform="translate(286 368) rotate(7)">
+            <line x1="0" y1="-16" x2="0" y2="0" stroke="#f6c453" stroke-width="2.5" />
+            <rect x="-27" y="0" width="54" height="40" rx="5" fill="#fff8ea" stroke="#1f6b45" stroke-width="3" />
+            <rect x="-17" y="11" width="34" height="3.5" rx="1.75" fill="#c0392b" opacity="0.7" />
+            <rect x="-17" y="20" width="26" height="3.5" rx="1.75" fill="#6a5a48" opacity="0.5" />
+            <rect x="-17" y="29" width="30" height="3.5" rx="1.75" fill="#6a5a48" opacity="0.5" />
+          </g>
+          <g transform="translate(160 372) rotate(-6)">
+            <line x1="0" y1="-16" x2="0" y2="0" stroke="#f6c453" stroke-width="2.5" />
+            <rect x="-27" y="0" width="54" height="40" rx="5" fill="#fff1d6" stroke="#c0392b" stroke-width="3" />
+            <path d="M-27 3 L0 22 L27 3" fill="none" stroke="#c0392b" stroke-width="2.5" />
+            <circle cx="0" cy="22" r="5" fill="#c0392b" />
+          </g>
+          <g transform="translate(250 452) rotate(5)">
+            <line x1="0" y1="-16" x2="0" y2="0" stroke="#f6c453" stroke-width="2.5" />
+            <rect x="-28" y="0" width="56" height="42" rx="5" fill="#fff8ea" stroke="#c0392b" stroke-width="3" />
+            <rect x="-18" y="12" width="36" height="3.5" rx="1.75" fill="#1f6b45" opacity="0.7" />
+            <rect x="-18" y="21" width="28" height="3.5" rx="1.75" fill="#6a5a48" opacity="0.5" />
+            <rect x="-18" y="30" width="32" height="3.5" rx="1.75" fill="#6a5a48" opacity="0.5" />
+          </g>
+        </g>
+        <!-- star -->
+        <circle cx="225" cy="52" r="60" fill="url(#glow)" />
+        <path
+          d="M225 14 L236.2 39.6 L264 42.4 L243.2 61 L249.2 88.4 L225 74.3 L200.8 88.4 L206.8 61 L186 42.4 L213.8 39.6 Z"
+          fill="#f6c453"
+          stroke="#fff3c4"
+          stroke-width="3"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </div>
+    <script>
+      const params = new URLSearchParams(location.search)
+      const icon = Number(params.get('icon'))
+      const stage = document.getElementById('stage')
+      if (icon) {
+        stage.className = 'icon'
+        stage.style.width = stage.style.height = icon + 'px'
+        document.getElementById('text').remove()
+        document.getElementById('ground').remove()
+      }
+
+      // Falling snow, the same every time (seeded), denser and bigger far from the text.
+      let seed = 17
+      const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+      for (let i = 0; i < 20; i++) random() // the first few values of a small seed are all tiny
+      const snow = document.getElementById('snow')
+      const width = icon || 1200
+      const height = icon || 630
+      const flakes = icon ? 14 : 150
+      for (let i = 0; i < flakes; i++) {
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+        dot.setAttribute('cx', (random() * width).toFixed(1))
+        dot.setAttribute('cy', (random() * height).toFixed(1))
+        const size = random()
+        dot.setAttribute('r', ((icon ? icon / 180 : 1) * (1 + size * size * 3.2)).toFixed(2))
+        dot.setAttribute('fill', '#fff')
+        dot.setAttribute('opacity', (0.35 + random() * 0.55).toFixed(2))
+        snow.appendChild(dot)
+      }
+      document.body.dataset.ready = 'yes'
+    </script>
+  </body>
+</html>

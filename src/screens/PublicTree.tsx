@@ -1,12 +1,13 @@
 import { getPublicTree } from '../api'
 import { Status, useLoad } from '../components'
 import { publicCardLabels } from '../letters'
-import { CardDialog, LockedTree, OpenTree, usePollWhileLocked } from './TreeScreen'
+import { CardDialog, LockedTree, OpenTree, usePollWhileLocked, useRevealShow } from './TreeScreen'
 
 /** The tree everyone shares: letters to everyone, and papers their recipients chose to share. */
 export default function PublicTree({ memberId }: { memberId: number }) {
   const { data, error, reload } = useLoad(getPublicTree)
   usePollWhileLocked(data?.revealed === false, reload)
+  const playing = useRevealShow(data?.revealed, memberId, 'public')
 
   return (
     <>
@@ -16,7 +17,9 @@ export default function PublicTree({ memberId }: { memberId: number }) {
       {data && !data.revealed && <LockedTree onReveal={reload} />}
       {data?.revealed && (
         <OpenTree
-          openedKey={`rp:opened-public:${memberId}`}
+          kind="public"
+          memberId={memberId}
+          playing={playing}
           cards={data.cards}
           // A letter and a shared paper are kept apart on the server and could share an id.
           keyOf={(card) => `${card.kind}:${card.id}`}

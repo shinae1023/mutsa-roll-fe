@@ -1,8 +1,10 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { formatRevealAt } from '../src/countdown'
+import { formatKst, fromKstInputs, publicLetterHint, toKstInputs } from '../src/reveal'
 
 /** The backend repository (a separate checkout); BACKEND_DIR overrides it, relative to this frontend's root. */
 const ROOT = path.resolve(import.meta.dirname, '..', process.env.BACKEND_DIR ?? '../mutsa-roll')
@@ -21,6 +23,9 @@ const PRESIDENT = { name: '홍대표', code: 'SAMPLE-7KQ2M9XA', part: '백엔드
 const TABS = ['편지 쓰기', '내가 쓴 편지', '내 트리', '공용 트리']
 /** A letter to everyone, written anonymously by the 아기사자 before the reveal. */
 const TO_ALL = { content: '모두 메리 크리스마스! 한 해 동안 고마웠어요 ⛄', stationery: '눈 오는 밤' }
+
+/** The big countdown of the waiting screen: days, hours, minutes and seconds in boxes of their own. */
+const COUNTDOWN = /^\d+일\d{2}시간\d{2}분\d{2}초$/
 
 /** 500 visible characters, with no space to break a line at. */
 const LONG = '👨‍👩‍👧‍👦🇰🇷' + '메'.repeat(498)
@@ -88,6 +93,7 @@ test.afterEach(async () => {
  * middle reaches it (not covered by the tab bar or anything else).
  */
 async function checkLayout(page: Page, where: string) {
+  await settle(page)
   const problems = await page.evaluate(() => {
     const found: string[] = []
     const width = document.documentElement.clientWidth
@@ -115,6 +121,48 @@ async function checkLayout(page: Page, where: string) {
   expect(problems, where).toEqual([])
 }
 
+/** Waits for animations that end (the reveal show, a dialog opening) to be over; endless ones like twinkling go on. */
+async function settle(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished.catch(() => {})),
+    ),
+  )
+}
+
+/** What the share sheet was handed, as the phone's navigator.share would get it. */
+type Shared = { name: string; type: string; size: number; width: number; height: number }[]
+
+/**
+ * Stands in for the share sheet: navigator.share records the files it is handed (and their size as pictures). With
+ * share false, the phone cannot share files, so the pictures are downloaded instead.
+ */
+async function fakeShare(page: Page, share: boolean) {
+  await page.evaluate((share) => {
+    const w = window as unknown as { shared: Shared[] }
+    w.shared = []
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: share ? () => true : undefined })
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: share
+        ? async ({ files }: { files: File[] }) => {
+            const found: Shared = []
+            for (const file of files) {
+              const bitmap = await createImageBitmap(file)
+              found.push({ name: file.name, type: file.type, size: file.size, width: bitmap.width, height: bitmap.height })
+            }
+            w.shared.push(found)
+          }
+        : undefined,
+    })
+  }, share)
+}
+
+const sharedFiles = (page: Page) => page.evaluate(() => (window as unknown as { shared: Shared[] }).shared)
+
 async function fillLogin(page: Page, name: string, code: string) {
   await page.getByLabel('이름').fill(name)
   await page.getByLabel('입장코드').fill(code)
@@ -123,6 +171,13 @@ async function fillLogin(page: Page, name: string, code: string) {
 
 /** Logs in on a fresh phone; staff, the president and a 아기사자 who already has their own code go straight in. */
 async function inPhone(browser: Browser, use: object, who: typeof MEMBER, steps: (page: Page) => Promise<void>) {
+  const phone = await openPhone(browser, use, who)
+  await steps(phone.page)
+  await phone.close()
+}
+
+/** A phone that stays logged in until close(), for watching one phone while another changes something. */
+async function openPhone(browser: Browser, use: object, who: typeof MEMBER) {
   const context = await browser.newContext(use)
   const page = await context.newPage()
   const errors: string[] = []
@@ -133,9 +188,13 @@ async function inPhone(browser: Browser, use: object, who: typeof MEMBER, steps:
   await fillLogin(page, who.name, who.code)
   await expect(page.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '입장코드 바꾸기' })).toHaveCount(0)
-  await steps(page)
-  expect(errors).toEqual([])
-  await context.close()
+  return {
+    page,
+    close: async () => {
+      expect(errors).toEqual([])
+      await context.close()
+    },
+  }
 }
 
 /** First login of the 아기사자 with the given code: they cannot get into the app before choosing their own. */
@@ -252,7 +311,8 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
     page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: !name.startsWith('card') })
 
   // Before the reveal.
-  await startServer(new Date(Date.now() + 3600_000).toISOString())
+  const revealAt = new Date(Date.now() + 3600_000)
+  await startServer(revealAt.toISOString())
   MEMBER.code = GIVEN_CODE
   await test.step('아기사자: 0 받은 코드로 처음 로그인, 나만의 코드로 바꾸기', () => changeGivenCode(browser, phone, shot))
   for (const { role, who, to, stationery, sender, content } of ROLES) {
@@ -338,7 +398,8 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
       await toAll.tap()
 
       await expect(page.getByRole('heading', { name: '🌲 공용 트리에 걸기' })).toBeVisible()
-      await expect(page.getByText('12월 17일 18:00에 공용 트리가 열리면 모두가 함께 읽어요')).toBeVisible()
+      // The reveal time the server has, in Korean time: "12월 17일 (목) 오후 6시".
+      await expect(page.getByText(publicLetterHint(revealAt))).toBeVisible()
       await expect(page.getByRole('radio', { name: TO_ALL.stationery })).toBeChecked()
       const send = page.getByRole('button', { name: '등록하기' })
       await expect(send).toBeDisabled()
@@ -366,7 +427,8 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
       expect((await locked).status()).toBe(403)
       await expect(page.getByRole('heading', { name: '공용 트리' })).toBeVisible()
       await expect(page.getByRole('status')).toContainText('트리가 열려요')
-      await expect(page.getByLabel('공개까지 남은 시간')).toHaveText(/^(\d+일 )?\d{2}:\d{2}:\d{2}$/)
+      await expect(page.getByLabel('공개까지 남은 시간')).toHaveText(COUNTDOWN)
+      await expect(page.getByTestId('snowfall')).toBeVisible()
       await expect(page.getByTestId('christmas-tree')).toBeVisible()
       await expect(page.locator('.hung')).toHaveCount(0)
       await expect(page.getByTestId('christmas-tree')).not.toContainText(/\d/)
@@ -395,7 +457,10 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
         await expect(page.getByTestId('christmas-tree')).not.toContainText(/\d/)
         // The only numbers are the reveal time and the countdown to it, which ticks every second.
         const left = page.getByLabel('공개까지 남은 시간')
-        await expect(left).toHaveText(/^(\d+일 )?\d{2}:\d{2}:\d{2}$/)
+        await expect(left).toHaveText(COUNTDOWN)
+        // Snow falls over the waiting screen; the tree's lights are off until the reveal.
+        await expect(page.getByTestId('snowfall')).toBeVisible()
+        await expect(page.getByTestId('christmas-tree')).toHaveClass(/lights-off/)
         const before = await left.textContent()
         await expect(left).not.toHaveText(before!, { timeout: 3000 })
         await expect(page.getByRole('button', { name: '새로고침' })).toHaveCount(0)
@@ -415,15 +480,25 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
       inPhone(browser, phone, who, async (page) => {
         await page.getByRole('link', { name: '내 트리' }).tap()
         await expect(page.getByTestId('christmas-tree')).toBeVisible()
+        // The first look at the open tree on this phone: the lights come on and the cards drop in, with a message.
+        const opened = page.getByText('🎄 트리가 열렸어요!')
+        await expect(opened).toBeVisible()
         const hung = page.getByTestId('christmas-tree').getByRole('button')
         await expect(hung).toHaveCount(cards)
+        // Nothing read yet: every card wears its ribbon, and they are counted above the tree.
+        const unread = page.getByTestId('unread-count')
+        await expect(unread).toHaveText(`안 읽은 카드 ${cards}장`)
+        await expect(hung.locator('.new-ribbon')).toHaveCount(cards)
         await checkLayout(page, 'open tree')
         await shot(page, `${role}-5-tree`)
+        await expect(opened).toHaveCount(0, { timeout: 10_000 })
 
+        const dialog = page.getByRole('dialog')
+        const nextUnread = page.getByRole('button', { name: '안 읽은 카드부터 열기' })
+        const left = (n: number) => (n > 0 ? `안 읽은 카드 ${n}장` : '모든 카드를 읽었어요 ✨')
         const letters: string[] = []
         for (let i = 0; i < cards; i++) {
           await hung.nth(i).tap()
-          const dialog = page.getByRole('dialog')
           await expect(dialog).toBeVisible()
           const text = (await dialog.locator('.paper-body').textContent())!
           letters.push(`${(await dialog.locator('.sender').textContent())!}|${text}`)
@@ -436,9 +511,81 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
           await close.tap()
           await expect(dialog).toBeHidden()
           await expect(hung.nth(i)).toHaveAccessibleName(`${i + 1}번째 카드 다시 보기`)
+          if (i > 0) continue
+
+          // Opened: one fewer unread, and its ribbon is gone; also after a reload, which does not play the show again.
+          await expect(unread).toHaveText(left(cards - 1))
+          await expect(hung.nth(0).locator('.new-ribbon')).toHaveCount(0)
+          await expect(hung.locator('.new-ribbon')).toHaveCount(cards - 1)
+          await page.reload()
+          await expect(hung).toHaveCount(cards)
+          await expect(page.locator('.reveal-message')).toHaveCount(0)
+          await expect(unread).toHaveText(left(cards - 1))
+          await expect(hung.nth(0).locator('.new-ribbon')).toHaveCount(0)
+          await expect(hung.nth(0)).toHaveAccessibleName('1번째 카드 다시 보기')
+          if (cards === 1) {
+            await expect(nextUnread).toHaveCount(0)
+            continue
+          }
+          // The next card not read yet opens without looking for it.
+          await nextUnread.tap()
+          await expect(dialog).toBeVisible()
+          await dialog.getByRole('button', { name: '닫기' }).tap()
+          await expect(dialog).toBeHidden()
+          await expect(hung.nth(1)).toHaveAccessibleName('2번째 카드 다시 보기')
+          await expect(unread).toHaveText(left(cards - 2))
         }
+        await expect(unread).toHaveText('모든 카드를 읽었어요 ✨')
+        await expect(hung.locator('.new-ribbon')).toHaveCount(0)
+        await expect(nextUnread).toHaveCount(0)
         const from = received.sender === '익명' ? '익명' : received.who.name
         expect(letters).toContain(`From. ${from}|${received.content}`)
+
+        const saveAll = page.getByRole('button', { name: '받은 편지 모두 이미지로 저장' })
+        const saveAllNote = page.locator('.save-all').getByRole('status')
+        if (who === MEMBER) {
+          // One card as a picture, through the share sheet ("이미지 저장" on an iPhone puts it in the photo album).
+          await fakeShare(page, true)
+          await hung.nth(0).tap()
+          await dialog.getByRole('button', { name: '이미지로 저장' }).tap()
+          await expect(dialog.getByRole('status')).toHaveText('이미지를 내보냈어요 📸')
+          await checkLayout(page, 'card saved as a picture')
+          await shot(page, `card-${role}-saved`)
+          const [one] = await sharedFiles(page)
+          expect(one).toHaveLength(1)
+          expect(one[0]).toMatchObject({ name: `rollingpaper-${MEMBER.name}-card1.png`, type: 'image/png', width: 720 })
+          expect(one[0].size).toBeGreaterThan(5000)
+          await dialog.getByRole('button', { name: '닫기' }).tap()
+          await expect(dialog).toBeHidden()
+
+          // All of them at once, downloaded where files cannot be shared.
+          await fakeShare(page, false)
+          const download = page.waitForEvent('download')
+          await saveAll.tap()
+          const file = await download
+          // WebKit hands the name over decomposed (macOS style); the same name once composed again.
+          expect(file.suggestedFilename().normalize('NFC')).toBe(`rollingpaper-${MEMBER.name}-1.png`)
+          expect(statSync(await file.path()).size).toBeGreaterThan(5000)
+          // Kept with the screenshots, to look at the picture itself.
+          await file.saveAs(info.outputPath(`${role}-saved-letters.png`))
+          await expect(saveAllNote).toContainText('이미지를 저장했어요')
+          await checkLayout(page, 'all saved as pictures')
+          await shot(page, `${role}-6-saved`)
+        }
+        if (who === STAFF) {
+          // 61 long letters are too tall for one picture an iPhone can draw: several pages, in order.
+          await fakeShare(page, true)
+          await saveAll.tap()
+          await expect(saveAllNote).toContainText('이미지를 내보냈어요', { timeout: 60_000 })
+          const [pages] = await sharedFiles(page)
+          expect(pages.length).toBeGreaterThan(1)
+          pages.forEach((picture, i) => {
+            expect(picture).toMatchObject({ name: `rollingpaper-${STAFF.name}-${i + 1}.png`, type: 'image/png', width: 720 })
+            expect(picture.height).toBeLessThanOrEqual(8000)
+            expect(picture.width * picture.height).toBeLessThan(16_777_216)
+          })
+          await checkLayout(page, 'all saved as several pictures')
+        }
       }))
   }
 
@@ -515,4 +662,235 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
       await dialog.getByRole('button', { name: '닫기' }).tap()
       expect(await publicCards(page, 1)).toEqual([letterCard])
     }))
+})
+
+/** What everyone gets from GET /api/reveal, as an instant; asked as the given member (it needs a login). */
+async function revealNow(token: string): Promise<number> {
+  const response = await fetch(`${API}/api/reveal`, { headers: { Authorization: `Bearer ${token}` } })
+  expect(response.status).toBe(200)
+  return Date.parse(((await response.json()) as { revealAt: string }).revealAt)
+}
+
+/** A phone that has been away and comes back to the page, as when its owner switches back to the browser. */
+const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+test('the president moves the reveal time, and everyone follows without reloading', async ({ browser, contextOptions, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL, locale }, info) => {
+  const phone = { ...contextOptions, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL, locale }
+  const shot = (page: Page, name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true })
+  const minute = 60_000
+  // REVEAL_AT, the default, in three hours; the new time two days ahead at 19:30 in Korea; and one just past.
+  const defaultAt = Math.ceil((Date.now() + 3 * 3600_000) / minute) * minute
+  const newInputs = { date: toKstInputs(Date.now() + 2 * 86_400_000).date, time: '19:30' }
+  const newAt = Date.parse(fromKstInputs(newInputs.date, newInputs.time)!)
+  const pastInputs = toKstInputs(Math.floor((Date.now() - 5 * minute) / minute) * minute)
+  const tooFar = toKstInputs(Date.now() + 100 * 86_400_000)
+
+  // The usual way of setting the reveal time: REVEAL_AT when the server starts. The president's change overrides it.
+  await startServer(new Date(defaultAt).toISOString())
+
+  // Staff, but not the president: no link, the address leads to the first tab, and the server refuses as well.
+  const staff = await openPhone(browser, phone, STAFF)
+  const s = staff.page
+  await expect(s.getByRole('link', { name: /관리/ })).toHaveCount(0)
+  await s.goto('/#/admin')
+  await expect(s).toHaveURL(/#\/people$/)
+  await expect(s.getByRole('heading', { name: '누구에게 쓸까요?' })).toBeVisible()
+  await expect(s.getByRole('heading', { name: /트리 공개 시각/ })).toHaveCount(0)
+  const staffLogin = (await fetch(`${API}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: STAFF.name, entryCode: STAFF.code }),
+  }).then((r) => r.json())) as { accessToken: string }
+  const refused = await fetch(`${API}/api/admin/reveal`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${staffLogin.accessToken}` },
+    body: JSON.stringify({ revealAt: new Date(Date.now() - minute).toISOString() }),
+  })
+  expect(refused.status).toBe(403)
+  await s.getByRole('link', { name: '내 트리' }).tap()
+  const staffCountdown = s.getByRole('status').filter({ hasText: '트리가 열려요' })
+  await expect(staffCountdown).toContainText(`${formatRevealAt(new Date(defaultAt))}에 트리가 열려요`)
+
+  const president = await openPhone(browser, phone, PRESIDENT)
+  const p = president.page
+  await test.step('대표: 관리 화면에서 지금 공개 시각 확인', async () => {
+    const admin = p.getByRole('link', { name: '⚙️ 관리' })
+    await expect(admin).toBeVisible()
+    await checkLayout(p, 'people with the admin link')
+    await admin.tap()
+    await expect(p.getByRole('heading', { name: '⚙️ 트리 공개 시각' })).toBeVisible()
+    await expect(p).toHaveURL(/#\/admin$/)
+    // Not one of the tabs: the tab bar stays, with none of them current.
+    await expect(p.locator('nav.tabs a')).toHaveCount(4)
+    await expect(p.locator('nav.tabs a[aria-current]')).toHaveCount(0)
+    const current = p.getByRole('region', { name: '지금 공개 시각' })
+    await expect(current).toContainText(formatKst(defaultAt))
+    await expect(current).toContainText('기본값')
+    await expect(current).not.toContainText('변경됨')
+    await expect(current.getByLabel('공개까지 남은 시간')).toHaveText(/^\d{2}:\d{2}:\d{2}$/)
+    await expect(p.getByLabel('날짜', { exact: true })).toHaveValue(toKstInputs(defaultAt).date)
+    await expect(p.getByLabel('시각', { exact: true })).toHaveValue(toKstInputs(defaultAt).time)
+    await expect(p.getByRole('button', { name: '저장' })).toBeDisabled()
+    await expect(p.getByRole('button', { name: '기본값으로 되돌리기' })).toHaveCount(0)
+    await checkLayout(p, 'admin')
+    await shot(p, '대표-admin-1-default')
+  })
+
+  const dialog = p.getByRole('dialog', { name: '공개 시각 변경 확인' })
+  /** Types a time, saves, and checks what the confirmation says before agreeing to it. */
+  async function change(inputs: { date: string; time: string }, says: string) {
+    await p.getByLabel('날짜', { exact: true }).fill(inputs.date)
+    await p.getByLabel('시각', { exact: true }).fill(inputs.time)
+    await p.getByRole('button', { name: '저장' }).tap()
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText(says)
+    await dialog.getByRole('button', { name: '바꾸기' }).tap()
+    await expect(dialog).toBeHidden()
+  }
+
+  await test.step('대표: 너무 먼 시각은 서버가 거절', async () => {
+    await change(tooFar, '바꿀까요?')
+    await expect(p.getByRole('alert')).toHaveText('공개 시각을 다시 확인해 주세요')
+    expect(await revealNow(staffLogin.accessToken)).toBe(defaultAt)
+    await checkLayout(p, 'admin refused')
+  })
+
+  await test.step('대표: 새 공개 시각 저장, 다른 사람의 카운트다운도 따라감', async () => {
+    await p.getByLabel('날짜', { exact: true }).fill(newInputs.date)
+    await p.getByLabel('시각', { exact: true }).fill(newInputs.time)
+    await p.getByRole('button', { name: '저장' }).tap()
+    await expect(dialog).toContainText(`공개 시각을 ${formatKst(newAt)}으로 바꿀까요?`)
+    await checkLayout(p, 'admin confirm')
+    await shot(p, '대표-admin-2-confirm')
+    // Cancelling changes nothing.
+    await dialog.getByRole('button', { name: '취소' }).tap()
+    await expect(dialog).toBeHidden()
+    expect(await revealNow(staffLogin.accessToken)).toBe(defaultAt)
+
+    await change(newInputs, `공개 시각을 ${formatKst(newAt)}으로 바꿀까요?`)
+    const current = p.getByRole('region', { name: '지금 공개 시각' })
+    await expect(current).toContainText(formatKst(newAt))
+    await expect(current).toContainText(`변경됨 · 기본값: ${formatKst(defaultAt)}`)
+    await expect(current.getByLabel('공개까지 남은 시간')).toHaveText(/^\d+일 \d{2}:\d{2}:\d{2}$/)
+    await expect(p.getByRole('alert')).toHaveCount(0)
+    await expect(p.getByRole('button', { name: '기본값으로 되돌리기' })).toBeVisible()
+    await checkLayout(p, 'admin changed')
+    await shot(p, '대표-admin-3-changed')
+    expect(await revealNow(staffLogin.accessToken)).toBe(newAt)
+
+    // The president's own tree shows the new time at once.
+    await p.getByRole('link', { name: '내 트리' }).tap()
+    await expect(p.getByRole('status').filter({ hasText: '트리가 열려요' })).toContainText(
+      `${formatRevealAt(new Date(newAt))}에 트리가 열려요`,
+    )
+    // Another phone, left on its locked tree, follows without a reload.
+    await comeBack(s)
+    await expect(staffCountdown).toContainText(`${formatRevealAt(new Date(newAt))}에 트리가 열려요`)
+    await shot(s, '박프론-admin-moved-countdown')
+  })
+
+  await test.step('대표: 지난 시각으로 바꾸면 바로 열림', async () => {
+    await p.getByRole('link', { name: '⚙️ 관리' }).tap()
+    await change(pastInputs, '지금 바로 트리가 열리고 편지 쓰기가 마감돼요.')
+    await expect(p.getByRole('region', { name: '지금 공개 시각' })).toContainText('이미 공개됐어요')
+    await shot(p, '대표-admin-4-open')
+    await comeBack(s)
+    await expect(s.locator('.count')).toHaveText('받은 롤링페이퍼가 없어요')
+  })
+
+  await test.step('대표: 다시 미래로 바꾸면 트리가 다시 잠김', async () => {
+    await change(newInputs, '열려 있던 트리가 다시 잠기고 편지를 다시 쓸 수 있어요.')
+    await expect(p.getByRole('region', { name: '지금 공개 시각' })).toContainText(formatKst(newAt))
+    await s.getByRole('link', { name: '공용 트리', exact: true }).tap()
+    await expect(s.getByRole('status').filter({ hasText: '트리가 열려요' })).toContainText(
+      `${formatRevealAt(new Date(newAt))}에 트리가 열려요`,
+    )
+  })
+
+  await test.step('대표: 기본값으로 되돌리기', async () => {
+    await p.getByRole('button', { name: '기본값으로 되돌리기' }).tap()
+    await expect(dialog).toContainText(`기본값(${formatKst(defaultAt)})으로 되돌릴까요?`)
+    await checkLayout(p, 'admin reset confirm')
+    await dialog.getByRole('button', { name: '되돌리기' }).tap()
+    await expect(dialog).toBeHidden()
+    const current = p.getByRole('region', { name: '지금 공개 시각' })
+    await expect(current).toContainText(formatKst(defaultAt))
+    await expect(current).toContainText('기본값')
+    await expect(current).not.toContainText('변경됨')
+    await expect(p.getByRole('button', { name: '기본값으로 되돌리기' })).toHaveCount(0)
+    await expect(p.getByLabel('시각', { exact: true })).toHaveValue(toKstInputs(defaultAt).time)
+    await checkLayout(p, 'admin back to default')
+    expect(await revealNow(staffLogin.accessToken)).toBe(defaultAt)
+  })
+
+  await president.close()
+  await staff.close()
+})
+
+test('a phone left on the locked tree opens it by itself at the reveal, with the show', async ({ browser, contextOptions, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL, locale }, info) => {
+  const phone = { ...contextOptions, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL, locale }
+  const shot = (page: Page, name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) })
+  await startServer(new Date(Date.now() + 3600_000).toISOString())
+  // Three papers for 박프론, written while writing is still open.
+  await fillTree(STAFF, 3)
+
+  const staff = await openPhone(browser, phone, STAFF)
+  const s = staff.page
+  await s.getByRole('link', { name: '내 트리' }).tap()
+  const left = s.getByLabel('공개까지 남은 시간')
+  await expect(left).toHaveText(COUNTDOWN)
+  await expect(s.getByTestId('snowfall')).toBeVisible()
+  await expect(s.getByTestId('christmas-tree')).toHaveClass(/lights-off/)
+  await checkLayout(s, 'waiting screen')
+  await shot(s, '박프론-waiting')
+
+  // The president moves the reveal to a few seconds from now, as on the admin page.
+  const president = (await fetch(`${API}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: PRESIDENT.name, entryCode: PRESIDENT.code }),
+  }).then((r) => r.json())) as { accessToken: string }
+  const at = Math.ceil((Date.now() + 7000) / 1000) * 1000
+  const moved = await fetch(`${API}/api/admin/reveal`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${president.accessToken}` },
+    body: JSON.stringify({ revealAt: new Date(at).toISOString() }),
+  })
+  expect(moved.status).toBe(200)
+
+  // At zero the server still says locked for a few seconds (as when a phone is a little ahead or the network slow):
+  // the phone keeps asking, much more often than its usual poll, and opens as soon as the server does.
+  await s.route('**/api/received-papers', (route) =>
+    Date.now() < at + 3000 ? route.fulfill({ status: 403, body: '{}' }) : route.continue(),
+  )
+  // The phone notices the new time (the countdown asks again every minute, or when the phone comes back to the page).
+  await s.evaluate(() => ((window as unknown as { stayed: boolean }).stayed = true))
+  await comeBack(s)
+  await expect(left).toHaveText(/^0일00시간00분0\d초$/)
+  await shot(s, '박프론-seconds-left')
+
+  const opened = s.getByText('🎄 트리가 열렸어요!')
+  await expect(opened).toBeVisible({ timeout: 15_000 })
+  const openedAfter = Date.now() - at
+  expect(openedAfter).toBeGreaterThanOrEqual(3000)
+  expect(openedAfter).toBeLessThan(9000)
+  const hung = s.getByTestId('christmas-tree').getByRole('button')
+  await expect(hung).toHaveCount(3)
+  await expect(s.getByTestId('christmas-tree')).toHaveClass(/lights-turning-on/)
+  await expect(s.getByTestId('snowfall')).toHaveCount(0)
+  await expect(s.getByTestId('unread-count')).toHaveText('안 읽은 카드 3장')
+  await shot(s, '박프론-reveal-show')
+  // Not reloaded: the same page all along.
+  expect(await s.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(true)
+  await checkLayout(s, 'tree just opened')
+  await expect(opened).toHaveCount(0, { timeout: 10_000 })
+  await expect(s.getByTestId('christmas-tree')).toHaveClass(/lights-on/)
+  await shot(s, '박프론-opened')
+
+  // Seen once: coming back later shows the tree straight away.
+  await s.reload()
+  await expect(hung).toHaveCount(3)
+  await expect(s.locator('.reveal-message')).toHaveCount(0)
+  await expect(s.getByTestId('christmas-tree')).toHaveClass(/lights-on/)
+  await staff.close()
 })
