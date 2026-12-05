@@ -1,0 +1,59 @@
+/* 편지 쓰기: whom I already wrote to. Kept apart from styles.css. */
+
+.write-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin: 14px 0 0;
+}
+.write-progress-text { margin: 0; font-size: 0.95rem; font-weight: 700; }
+
+.filter-chip {
+  padding: 5px 12px;
+  border: 1.5px solid #ffffff55;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cream);
+  font: inherit;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.filter-chip[aria-pressed='true'] { border-color: var(--gold); background: var(--gold); color: var(--ink); font-weight: 700; }
+.filter-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 10px;
+  margin: 20px 0 10px;
+}
+.group-head h2 { margin: 0; }
+.group-progress { color: #b9cdc2; font-size: 0.8rem; }
+.all-written { margin: 4px 0 0; }
+
+/* A card I wrote to: a gentle green instead of berry, with a little tag on its top edge. */
+.name-card.written {
+  position: relative;
+  border-color: var(--pine);
+  background: #eaf4e6;
+}
+.name-card.written strong { color: #24432f; }
+.written-mark {
+  position: absolute;
+  top: -9px;
+  right: 8px;
+  padding: 1px 8px;
+  border: 1.5px solid var(--cream);
+  border-radius: 999px;
+  background: var(--pine);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
