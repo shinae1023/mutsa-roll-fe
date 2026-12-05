@@ -10,7 +10,7 @@ import {
   setRevealAt,
 } from './api'
 import { confirmRevealChange, confirmRevealReset, formatKst, fromKstInputs, toKstInputs } from './reveal'
-import { screenOf } from './routes'
+import { screenOf, tabOf, TABS, TREE_VIEWS } from './routes'
 import { removeByPrefix, save } from './storage'
 
 const at = (iso: string) => Date.parse(iso)
@@ -111,11 +111,22 @@ describe('the president page route', () => {
   it('leaves the other routes as they were', () => {
     for (const president of [true, false]) {
       expect(screenOf('#/tree', president)).toEqual({ kind: 'tab', hash: '#/tree' })
+      expect(screenOf('#/public', president)).toEqual({ kind: 'tab', hash: '#/public' })
       expect(screenOf('#/write/12', president)).toEqual({ kind: 'write', target: 12 })
       expect(screenOf('#/write/all', president)).toEqual({ kind: 'write', target: 'all' })
       expect(screenOf('', president)).toEqual({ kind: 'tab', hash: '#/people' })
       expect(screenOf('#/admin/x', president)).toEqual({ kind: 'tab', hash: '#/people' })
     }
+  })
+})
+
+describe('the tree tab', () => {
+  it('holds both my tree and the shared one', () => {
+    expect(TABS.map((t) => t.label)).toEqual(['편지 쓰기', '내가 쓴 편지', '트리'])
+    expect(TREE_VIEWS.map((v) => v.hash)).toEqual(['#/tree', '#/public'])
+    expect(tabOf('#/tree')).toBe('#/tree')
+    expect(tabOf('#/public')).toBe('#/tree')
+    expect(tabOf('#/mine')).toBe('#/mine')
   })
 })
 

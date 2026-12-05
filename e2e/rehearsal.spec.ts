@@ -19,8 +19,8 @@ const LOGIN_HINT = '아기사자는 받은 입장코드로 처음 들어온 뒤 
 const STAFF = { name: '박프론', code: 'SAMPLE-5XMB2QLS' }
 const PRESIDENT = { name: '홍대표', code: 'SAMPLE-7KQ2M9XA', part: '백엔드' }
 
-/** The four tabs, short enough to sit side by side on the narrowest phone. */
-const TABS = ['편지 쓰기', '내가 쓴 편지', '내 트리', '공용 트리']
+/** The three tabs, short enough to sit side by side on the narrowest phone. */
+const TABS = ['편지 쓰기', '내가 쓴 편지', '트리']
 /** A letter to everyone, written anonymously by the 아기사자 before the reveal. */
 const TO_ALL = { content: '모두 메리 크리스마스! 한 해 동안 고마웠어요 ⛄', stationery: '눈 오는 밤' }
 
@@ -92,6 +92,15 @@ test.afterEach(async () => {
  * No sideways scrolling, nothing sticking out sideways, and every control can be brought to a spot where a tap on its
  * middle reaches it (not covered by the tab bar or anything else).
  */
+/** The tree tab, then my tree or the shared one from the switch at its top. */
+async function openTree(page: Page, which: '내 트리' | '공용 트리') {
+  await page.locator('nav.tabs').getByRole('link', { name: '트리', exact: true }).tap()
+  const choice = page.getByRole('navigation', { name: '트리 고르기' }).getByRole('link', { name: which, exact: true })
+  await choice.tap()
+  await expect(choice).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('nav.tabs').getByRole('link', { name: '트리', exact: true })).toHaveAttribute('aria-current', 'page')
+}
+
 async function checkLayout(page: Page, where: string) {
   await settle(page)
   const problems = await page.evaluate(() => {
@@ -423,7 +432,7 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
 
       // The public tree is locked like any other: the countdown and no cards.
       const locked = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/public-tree')
-      await page.getByRole('link', { name: '공용 트리', exact: true }).tap()
+      await openTree(page, '공용 트리')
       expect((await locked).status()).toBe(403)
       await expect(page.getByRole('heading', { name: '공용 트리' })).toBeVisible()
       await expect(page.getByRole('status')).toContainText('트리가 열려요')
@@ -446,7 +455,7 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
         page.on('request', (request) => asked.push(new URL(request.url()).pathname))
         await expect(page.locator('nav.tabs a')).toHaveText(TABS.map((label) => new RegExp(`${label}$`)))
         const locked = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/received-papers')
-        await page.getByRole('link', { name: '내 트리' }).tap()
+        await openTree(page, '내 트리')
         expect((await locked).status()).toBe(403)
 
         await expect(page.getByRole('status')).toContainText('트리가 열려요')
@@ -478,7 +487,7 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
     const received = ROLES.find((r) => r.to === who)!
     await test.step(`${role}: 7 트리의 카드를 하나씩 열기`, () =>
       inPhone(browser, phone, who, async (page) => {
-        await page.getByRole('link', { name: '내 트리' }).tap()
+        await openTree(page, '내 트리')
         await expect(page.getByTestId('christmas-tree')).toBeVisible()
         // The first look at the open tree on this phone: the lights come on and the cards drop in, with a message.
         const opened = page.getByText('🎄 트리가 열렸어요!')
@@ -593,7 +602,7 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
   const shared = ROLES.find((r) => r.to === PRESIDENT)!
   await test.step('대표: 8 받은 카드를 공용 트리에 공유', () =>
     inPhone(browser, phone, PRESIDENT, async (page) => {
-      await page.getByRole('link', { name: '내 트리' }).tap()
+      await openTree(page, '내 트리')
       await page.getByTestId('christmas-tree').getByRole('button').first().tap()
       const dialog = page.getByRole('dialog')
       await expect(dialog.locator('.paper-body')).toHaveText(shared.content, { useInnerText: false })
@@ -612,7 +621,7 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
 
   /** The cards of the public tree, each as "To|label|From|letter". */
   async function publicCards(page: Page, count: number) {
-    await page.getByRole('link', { name: '공용 트리', exact: true }).tap()
+    await openTree(page, '공용 트리')
     await expect(page.getByRole('heading', { name: '공용 트리' })).toBeVisible()
     const hung = page.getByTestId('christmas-tree').getByRole('button')
     await expect(hung).toHaveCount(count)
@@ -654,7 +663,7 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
 
   await test.step('대표: 10 공유 취소하면 공용 트리에서 빠짐', () =>
     inPhone(browser, phone, PRESIDENT, async (page) => {
-      await page.getByRole('link', { name: '내 트리' }).tap()
+      await openTree(page, '내 트리')
       await page.getByTestId('christmas-tree').getByRole('button').first().tap()
       const dialog = page.getByRole('dialog')
       await dialog.getByRole('button', { name: '공유 취소' }).tap()
@@ -707,7 +716,7 @@ test('the president moves the reveal time, and everyone follows without reloadin
     body: JSON.stringify({ revealAt: new Date(Date.now() - minute).toISOString() }),
   })
   expect(refused.status).toBe(403)
-  await s.getByRole('link', { name: '내 트리' }).tap()
+  await openTree(s, '내 트리')
   const staffCountdown = s.getByRole('status').filter({ hasText: '트리가 열려요' })
   await expect(staffCountdown).toContainText(`${formatRevealAt(new Date(defaultAt))}에 트리가 열려요`)
 
@@ -721,7 +730,7 @@ test('the president moves the reveal time, and everyone follows without reloadin
     await expect(p.getByRole('heading', { name: '⚙️ 트리 공개 시각' })).toBeVisible()
     await expect(p).toHaveURL(/#\/admin$/)
     // Not one of the tabs: the tab bar stays, with none of them current.
-    await expect(p.locator('nav.tabs a')).toHaveCount(4)
+    await expect(p.locator('nav.tabs a')).toHaveCount(TABS.length)
     await expect(p.locator('nav.tabs a[aria-current]')).toHaveCount(0)
     const current = p.getByRole('region', { name: '지금 공개 시각' })
     await expect(current).toContainText(formatKst(defaultAt))
@@ -779,7 +788,7 @@ test('the president moves the reveal time, and everyone follows without reloadin
     expect(await revealNow(staffLogin.accessToken)).toBe(newAt)
 
     // The president's own tree shows the new time at once.
-    await p.getByRole('link', { name: '내 트리' }).tap()
+    await openTree(p, '내 트리')
     await expect(p.getByRole('status').filter({ hasText: '트리가 열려요' })).toContainText(
       `${formatRevealAt(new Date(newAt))}에 트리가 열려요`,
     )
@@ -801,7 +810,7 @@ test('the president moves the reveal time, and everyone follows without reloadin
   await test.step('대표: 다시 미래로 바꾸면 트리가 다시 잠김', async () => {
     await change(newInputs, '열려 있던 트리가 다시 잠기고 편지를 다시 쓸 수 있어요.')
     await expect(p.getByRole('region', { name: '지금 공개 시각' })).toContainText(formatKst(newAt))
-    await s.getByRole('link', { name: '공용 트리', exact: true }).tap()
+    await openTree(s, '공용 트리')
     await expect(s.getByRole('status').filter({ hasText: '트리가 열려요' })).toContainText(
       `${formatRevealAt(new Date(newAt))}에 트리가 열려요`,
     )
@@ -836,7 +845,7 @@ test('a phone left on the locked tree opens it by itself at the reveal, with the
 
   const staff = await openPhone(browser, phone, STAFF)
   const s = staff.page
-  await s.getByRole('link', { name: '내 트리' }).tap()
+  await openTree(s, '내 트리')
   const left = s.getByLabel('공개까지 남은 시간')
   await expect(left).toHaveText(COUNTDOWN)
   await expect(s.getByTestId('snowfall')).toBeVisible()
