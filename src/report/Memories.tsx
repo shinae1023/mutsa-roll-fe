@@ -60,6 +60,9 @@ export default function Memories({
         const d = (c.top + c.height / 2 - middle) / b.height
         const near = 1 - Math.min(1, Math.abs(d) * 1.6)
         card.style.transform = `scale(${(0.965 + 0.035 * near).toFixed(4)})`
+        // The card in the middle catches the light (a shine runs across its frame, see memories.css).
+        const centered = Math.abs(d) < 0.14
+        if (centered !== (card.dataset.center === 'true')) card.dataset.center = String(centered)
         const photo = card.querySelector<HTMLElement>('.rp-card-photo')
         if (photo) photo.style.transform = `translate3d(0, ${(-d * 34).toFixed(1)}px, 0)`
       }
@@ -106,7 +109,14 @@ export default function Memories({
           <p className="rp-kicker">
             {REPORT_YEAR} · {CLUB_NAME}
           </p>
-          <h2 id="rp-memories-title">추억</h2>
+          <div className="rp-list-title">
+            <span className="rp-list-star a" aria-hidden="true">✦</span>
+            <h2 id="rp-memories-title" className="rp-foil">
+              추억
+            </h2>
+            <span className="rp-list-star b" aria-hidden="true">✧</span>
+            <span className="rp-list-star c" aria-hidden="true">✦</span>
+          </div>
         </header>
         <ul className="rp-cards">
           {EVENTS.map((event, i) => {
@@ -128,7 +138,12 @@ export default function Memories({
                     {event.photos[0] && <img src={event.photos[0]} alt={`${event.title} 사진 1`} decoding="async" loading={i < 2 ? 'eager' : 'lazy'} />}
                   </span>
                   <span className="rp-card-shade" />
+                  <span className="rp-card-frame" aria-hidden="true" />
+                  <span className="rp-card-shine" aria-hidden="true" />
                   <span className="rp-card-text">
+                    <span className="rp-card-star" aria-hidden="true">
+                      ✦
+                    </span>
                     <span className="rp-card-title">
                       <Letters text={event.title} step={40} />
                     </span>
