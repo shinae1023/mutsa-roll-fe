@@ -167,14 +167,13 @@
   cursor: pointer;
 }
 
-/* 확인하기: the bow unties (loops slide apart, tails and medallion fall, the bands slip off), the flap
+/* 확인하기: the bow unties (loops slide apart, the knot gives, tails and medallion fall, the bands slip off), the flap
    opens, the letter rises out... */
 .is-opening .rp-arrival-text { opacity: 0; pointer-events: none; }
 .is-opening .rp-envelope { animation: none; }
+.is-opening .rp-knot { transform-origin: center; animation: rp-knot-off 300ms ease-in both; }
 .is-opening .rp-loop-l { transform-origin: 100% 60%; animation: rp-loop-off-l 420ms cubic-bezier(0.4, 0, 0.7, 1) both; }
 .is-opening .rp-loop-r { transform-origin: 0 60%; animation: rp-loop-off-r 420ms 30ms cubic-bezier(0.4, 0, 0.7, 1) both; }
-.is-opening .rp-loop-il { transform-origin: 100% 40%; animation: rp-loop-off-l 380ms 20ms cubic-bezier(0.4, 0, 0.7, 1) both; }
-.is-opening .rp-loop-ir { transform-origin: 0 40%; animation: rp-loop-off-r 380ms 50ms cubic-bezier(0.4, 0, 0.7, 1) both; }
 .is-opening .rp-tail-l { transform-origin: 80% 0; animation: rp-tail-off-l 440ms 60ms cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 .is-opening .rp-tail-r { transform-origin: 20% 0; animation: rp-tail-off-r 440ms 90ms cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 .is-opening .rp-medal { transform-origin: 50% 0; animation: rp-medal-off 420ms 60ms cubic-bezier(0.5, 0, 0.8, 0.6) both; }
@@ -183,6 +182,10 @@
 .is-opening .rp-env-flapper { animation: rp-flap-open 500ms 420ms ease-in-out both; }
 .is-opening .rp-env-letter { animation: rp-letter-out 520ms 700ms cubic-bezier(0.3, 0.9, 0.3, 1) both; }
 .is-opening .rp-envelope-drop { animation: rp-env-away 500ms 1150ms ease-in both; }
+@keyframes rp-knot-off {
+  40% { transform: scale(1.12, 0.92); }
+  100% { opacity: 0; transform: scale(0.5); }
+}
 @keyframes rp-loop-off-l {
   35% { opacity: 1; transform: translate(-6px, 1px) rotate(4deg) scaleX(1.06); }
   100% { opacity: 0; transform: translate(-46px, 14px) rotate(-24deg) scale(0.85, 0.6); }
