@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { EVENTS, STATS } from './content'
+import { CREDIT_EXTRAS, EVENTS, STATS } from './content'
 import {
   commitsLine,
   countUp,
   creditGroups,
+  creditMoments,
   creditsDuration,
   endingAction,
-  fillOf,
   formatEventDate,
   isRevealed,
   MAX_TICK_MS,
@@ -49,7 +49,8 @@ describe('report dates and numbers', () => {
       '커밋 수백 개를 남겼어요',
       '그 순간들을 모아봤어요',
     ])
-    expect(STATS).toEqual({ meetings: 18, babyLions: 29, commits: 5727 })
+    expect(STATS).toEqual({ meetings: 19, babyLions: 29, commits: 5727 })
+    expect(openingLines(STATS)[1]).toBe('19번 모였고')
     expect(openingLines(STATS)[3]).toBe('커밋 5,727개를 남겼어요')
   })
 
@@ -94,12 +95,6 @@ describe('stories', () => {
     expect(stepStory(1, -1, 3)).toEqual({ index: 0, ended: false })
     expect(stepStory(0, -1, 3)).toEqual({ index: 0, ended: false })
     expect(stepStory(2, 1, 3)).toEqual({ index: 2, ended: true })
-  })
-
-  it('fills the bars: full before, partly on the current one, empty after', () => {
-    const clock = { index: 1, elapsed: 500 }
-    expect([0, 1, 2].map((i) => fillOf(i, clock, durations))).toEqual([1, 0.25, 0])
-    expect(fillOf(1, { index: 1, elapsed: 9999 }, durations)).toBe(1)
   })
 })
 
@@ -181,6 +176,14 @@ describe('end credits', () => {
   it('leaves out empty groups', () => {
     expect(creditGroups([], me).map((g) => g.title)).toEqual(['아기사자'])
     expect(creditGroups([])).toEqual([])
+  })
+
+  it('rolls every memory and then 종무식, with dates', () => {
+    const moments = creditMoments(EVENTS, CREDIT_EXTRAS)
+    expect(moments.map((m) => m.title)).toEqual(['아기사자 OT', 'MT', '애거돈', '중앙해커톤', '신촌톤', '신촌연합 데모데이', '종무식'])
+    expect(moments.at(-1)).toEqual({ title: '종무식', date: '2026년 12월 17일' })
+    // Only in the credits: no memory card for it.
+    expect(EVENTS.some((e) => e.title === '종무식')).toBe(false)
   })
 
   it('takes about a second a line, within limits', () => {

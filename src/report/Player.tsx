@@ -3,7 +3,7 @@ import { EVENTS, type ReportEvent } from './content'
 import { preload, useReducedMotion } from './effects'
 import { formatEventDate, memorySlides, photosOf, slideDurations } from './logic'
 import { SlideView } from './Slides'
-import { ProgressBars, TapZones, useArrowKeys, useStory } from './story'
+import { TapZones, useArrowKeys, useStory } from './story'
 import { CloseButton, colorsOf } from './ui'
 import './player.css'
 
@@ -135,6 +135,9 @@ export default function Player({
     <section
       ref={root}
       className={`rp-phase rp-player${held ? ' is-held' : ''}${dragging ? ' is-dragging' : ''}`}
+      data-testid="story"
+      data-current={story.index}
+      data-count={durations.length}
       style={colorsOf(event)}
       aria-label={`${event.title} 추억`}
       aria-roledescription="스토리"
@@ -154,7 +157,6 @@ export default function Player({
         ))}
       </div>
       <div className="rp-story-top">
-        <ProgressBars count={durations.length} index={story.index} fillRef={story.fillRef} />
         <div className="rp-story-head">
           <span className="rp-story-label">
             <strong>{event.title}</strong>

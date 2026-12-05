@@ -63,14 +63,6 @@ export function stepStory(index: number, delta: 1 | -1, count: number): { index:
   return { index: Math.max(0, next), ended: false }
 }
 
-/** How full the progress bar of one slide is: done before the current one, empty after it. */
-export function fillOf(segment: number, clock: StoryClock, durations: number[]): number {
-  if (segment < clock.index) return 1
-  if (segment > clock.index) return 0
-  const duration = durations[segment] ?? 0
-  return duration > 0 ? Math.min(1, Math.max(0, clock.elapsed / duration)) : 1
-}
-
 export const OPENING_MS = 2600
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -162,6 +154,11 @@ export function creditGroups(recipients: Member[], me?: Member): CreditGroup[] {
     { title: '운영진', names: names(staff.filter((m) => !m.president)) },
     { title: '아기사자', names: names(lions) },
   ].filter((group) => group.names.length > 0)
+}
+
+/** The moments rolled in the credits: every memory, then the credits-only extras, each with its date. */
+export function creditMoments(events: { title: string; date: string }[], extras: { title: string; date: string }[]): { title: string; date: string }[] {
+  return [...events, ...extras].map(({ title, date }) => ({ title, date: formatEventDate(date) }))
 }
 
 /** Whether the trees are open, by the server's clock (as GET /api/reveal tells it, see api.getReveal). */

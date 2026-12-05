@@ -1,26 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { countUp, fillOf, stepStory, tick, type StoryClock } from './logic'
+import { countUp, stepStory, tick, type StoryClock } from './logic'
 import { useReducedMotion } from './effects'
 import './story.css'
 
 /**
- * Slides that move on by themselves (Instagram stories): the clock runs on animation frames, stands still while
- * paused or while the page is hidden, and fills the progress bars directly, so nothing re-renders 60 times a second.
+ * Slides that move on by themselves (Instagram stories, without the bars): the clock runs on animation frames and
+ * stands still while paused or while the page is hidden; only a change of slide re-renders.
  */
 export function useStory({ durations, paused, onEnd }: { durations: number[]; paused: boolean; onEnd: () => void }) {
   const [index, setIndex] = useState(0)
   const clock = useRef<StoryClock>({ index: 0, elapsed: 0 })
-  const fills = useRef<(HTMLElement | null)[]>([])
   const ended = useRef(false)
   const live = useRef({ durations, paused, onEnd })
   live.current = { durations, paused, onEnd }
-
-  const paint = useCallback(() => {
-    const { durations } = live.current
-    fills.current.forEach((fill, i) => {
-      if (fill) fill.style.transform = `scaleX(${fillOf(i, clock.current, durations)})`
-    })
-  }, [])
 
   const finish = useCallback(() => {
     if (ended.current) return
@@ -39,13 +31,12 @@ export function useStory({ durations, paused, onEnd }: { durations: number[]; pa
       const next = tick(clock.current, dt, live.current.durations)
       const moved = next.index !== clock.current.index
       clock.current = { index: next.index, elapsed: next.elapsed }
-      paint()
       if (moved) setIndex(next.index)
       if (next.ended) finish()
     }
     frame = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frame)
-  }, [paint, finish])
+  }, [finish])
 
   const go = useCallback(
     (delta: 1 | -1) => {
@@ -53,38 +44,16 @@ export function useStory({ durations, paused, onEnd }: { durations: number[]; pa
       const step = stepStory(clock.current.index, delta, live.current.durations.length)
       if (step.ended) {
         clock.current = { index: step.index, elapsed: live.current.durations[step.index] ?? 0 }
-        paint()
         finish()
         return
       }
       clock.current = { index: step.index, elapsed: 0 }
-      paint()
       setIndex(step.index)
     },
-    [paint, finish],
+    [finish],
   )
 
-  const fillRef = useCallback(
-    (i: number) => (el: HTMLElement | null) => {
-      fills.current[i] = el
-      if (el) el.style.transform = `scaleX(${fillOf(i, clock.current, live.current.durations)})`
-    },
-    [],
-  )
-
-  return { index, go, fillRef }
-}
-
-export function ProgressBars({ count, index, fillRef }: { count: number; index: number; fillRef: (i: number) => (el: HTMLElement | null) => void }) {
-  return (
-    <div className="rp-bars" data-testid="story-progress" data-current={index} data-count={count} aria-hidden="true">
-      {Array.from({ length: count }, (_, i) => (
-        <span key={i} className="rp-bar">
-          <span className="rp-bar-fill" ref={fillRef(i)} />
-        </span>
-      ))}
-    </div>
-  )
+  return { index, go }
 }
 
 const HOLD_MS = 220
