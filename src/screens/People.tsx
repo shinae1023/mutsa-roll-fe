@@ -30,11 +30,15 @@ export default function People() {
   )
 }
 
+/** Accounts that are on the roster but never shown as someone to write to (e.g. a test account). */
+export const HIDDEN_NAMES = ['테스트']
+
 /**
  * Two groups: 운영진 (the president first, then the part staff) and 아기사자 (everyone else). Within a group, members
  * keep the server's order, by part and then name. Each member is listed once; empty groups are left out.
  */
-export function groupRecipients(members: Member[]): { title: string; members: Member[] }[] {
+export function groupRecipients(all: Member[]): { title: string; members: Member[] }[] {
+  const members = all.filter((m) => !HIDDEN_NAMES.includes(m.name.trim()))
   const staff = members.filter((m) => m.staff || m.president)
   return [
     { title: '운영진', members: [...staff.filter((m) => m.president), ...staff.filter((m) => !m.president)] },

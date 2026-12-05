@@ -59,6 +59,12 @@ describe('name card groups', () => {
     ])
   })
 
+  it('never lists the 테스트 account', () => {
+    const test = { ...member(9, 'BACKEND'), name: '테스트' }
+    const groups = groupRecipients([member(2, 'FRONTEND'), test, { ...member(8, 'BACKEND', true), name: ' 테스트 ' }])
+    expect(groups.flatMap((g) => g.members.map((m) => m.id))).toEqual([2])
+  })
+
   it('leaves out empty groups', () => {
     expect(groupRecipients([member(2, 'FRONTEND')]).map((g) => g.title)).toEqual(['아기사자'])
     expect(groupRecipients([])).toEqual([])
