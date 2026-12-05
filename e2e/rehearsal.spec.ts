@@ -965,14 +965,14 @@ test('the year-end report arrives once after the first login, plays through, and
     // No bar-like progress strip at the top any more.
     await expect(report.locator('.rp-bars, .rp-bar')).toHaveCount(0)
     await report.getByRole('button', { name: '다음 장면' }).tap()
-    await expect(text).toHaveText('19번 모였고')
+    await expect(text).toHaveText('29명의 아기사자가 들어왔고')
     await expect(slides).toHaveAttribute('data-current', '1')
     await report.getByRole('button', { name: '다음 장면' }).tap()
-    await expect(text).toHaveText('29명의 아기사자가 들어왔고')
-    await report.getByRole('button', { name: '이전 장면' }).tap()
     await expect(text).toHaveText('19번 모였고')
-    await report.getByRole('button', { name: '다음 장면' }).tap()
+    await report.getByRole('button', { name: '이전 장면' }).tap()
     await expect(text).toHaveText('29명의 아기사자가 들어왔고')
+    await report.getByRole('button', { name: '다음 장면' }).tap()
+    await expect(text).toHaveText('19번 모였고')
     await report.getByRole('button', { name: '다음 장면' }).tap()
     await expect(text).toHaveText('커밋 5,727개를 남겼어요')
     // Counted up from 0 to the real number.

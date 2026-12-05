@@ -44,13 +44,13 @@ describe('report dates and numbers', () => {
   it('opens with the year in five lines', () => {
     expect(openingLines({ meetings: 18, babyLions: 29, commits: null })).toEqual([
       '올해 우리는',
-      '18번 모였고',
       '29명의 아기사자가 들어왔고',
+      '18번 모였고',
       '커밋 수백 개를 남겼어요',
       '그 순간들을 모아봤어요',
     ])
     expect(STATS).toEqual({ meetings: 19, babyLions: 29, commits: 5727 })
-    expect(openingLines(STATS)[1]).toBe('19번 모였고')
+    expect(openingLines(STATS)[2]).toBe('19번 모였고')
     expect(openingLines(STATS)[3]).toBe('커밋 5,727개를 남겼어요')
   })
 

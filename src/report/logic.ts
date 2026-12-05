@@ -19,8 +19,8 @@ export function commitsLine(commits: number | null): { figure: number | null; te
 export function openingLines(stats: { meetings: number; babyLions: number; commits: number | null }): string[] {
   return [
     '올해 우리는',
-    `${stats.meetings}번 모였고`,
     `${stats.babyLions}명의 아기사자가 들어왔고`,
+    `${stats.meetings}번 모였고`,
     commitsLine(stats.commits).text,
     '그 순간들을 모아봤어요',
   ]

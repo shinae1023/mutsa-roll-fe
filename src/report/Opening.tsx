@@ -66,7 +66,7 @@ export default function Opening({ onDone }: { onDone: () => void }) {
             </p>
           </>
         )}
-        {i === 1 && (
+        {i === 2 && (
           <>
             <div className="rp-number">
               <p className="rp-big rp-pop rp-foil">
@@ -77,7 +77,7 @@ export default function Opening({ onDone }: { onDone: () => void }) {
             <p className="rp-line rp-rise">번 모였고</p>
           </>
         )}
-        {i === 2 && (
+        {i === 1 && (
           <>
             <div className="rp-number">
               <p className="rp-big rp-pop rp-foil">
