@@ -569,3 +569,10 @@ button.hung:not(.opened) .hung-icon { display: inline-block; animation: sway 1.5
 .confirm-dialog article { padding: 22px 18px 16px; background: var(--night); color: var(--cream); }
 .confirm-message { margin: 0; white-space: pre-line; font-size: 1.02rem; line-height: 1.6; }
 .confirm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+/* The year-end report, again: just the envelope on the narrowest phones, next to 관리 and 로그아웃. */
+.report-link { gap: 4px; }
+@media (max-width: 374px) {
+  .topbar-actions .report-link { min-width: 44px; padding: 8px 10px; }
+  .report-link-text { display: none; }
+}

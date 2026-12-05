@@ -12,7 +12,7 @@ export default function PublicTree({ memberId }: { memberId: number }) {
   return (
     <>
       <h1>공용 트리</h1>
-      <p className="muted center intro">직접 건 편지와 함께 나누고 싶은 편지가 걸리는 트리예요.</p>
+      <p className="muted intro">직접 건 편지와 함께 나누고 싶은 편지가 걸리는 트리예요.</p>
       <Status error={error} loading={!data} retry={reload} />
       {data && !data.revealed && <LockedTree onReveal={reload} />}
       {data?.revealed && (

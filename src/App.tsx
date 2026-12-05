@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   clearSession,
   fetchFresh,
@@ -16,6 +16,7 @@ import {
 } from './api'
 import { Badges } from './components'
 import { clearAllDrafts } from './draft'
+import { hasSeenReport, markReportSeen, REPORT_HASH } from './report/seen'
 import { ADMIN_HASH, screenOf, tabOf, TABS, TREE_VIEWS } from './routes'
 import Admin from './screens/Admin'
 import ChangeCode from './screens/ChangeCode'
@@ -25,6 +26,9 @@ import Mine from './screens/Mine'
 import People from './screens/People'
 import PublicTree from './screens/PublicTree'
 import TreeScreen from './screens/TreeScreen'
+
+// The year-end report is big and seen rarely: loaded only when it is shown.
+const Report = lazy(() => import('./report/Report'))
 
 /** Hash routes, so that the phone's back button moves between screens instead of leaving the app. */
 function useHash(): string {
@@ -126,6 +130,29 @@ function Main({
     if (hash === ADMIN_HASH && screen.kind !== 'admin') location.replace(TABS[0].hash)
   }, [hash, screen.kind])
 
+  // The year-end report: on its own the first time on this phone, and any time again from #/report (not a tab; the
+  // first tab stays underneath).
+  const [reportArrived, setReportArrived] = useState(() => !hasSeenReport(member.id))
+  const reportOpen = reportArrived || hash === REPORT_HASH
+  // Opened from within the app, so that closing it can go back instead of adding another page to the history.
+  const previousHash = useRef<string | null>(null)
+  const reportFromApp = useRef(false)
+  useEffect(() => {
+    if (hash === REPORT_HASH) reportFromApp.current = previousHash.current !== null && previousHash.current !== REPORT_HASH
+    previousHash.current = hash
+  }, [hash])
+  const leaveReport = (to?: string) => {
+    markReportSeen(member.id)
+    setReportArrived(false)
+    if (hash === REPORT_HASH) {
+      if (to) location.replace(to)
+      else if (reportFromApp.current) history.back()
+      else location.replace(TABS[0].hash)
+    } else if (to && to !== location.hash) {
+      location.hash = to
+    }
+  }
+
   return (
     <div className={writing ? 'app' : 'app with-tabs'}>
       <header className="topbar">
@@ -143,6 +170,12 @@ function Main({
               ⚙️ 관리
             </a>
           )}
+          <a className="button ghost report-link" href={REPORT_HASH} aria-label="연말 보고서 보기" title="2026 멋사 연말 보고서">
+            <span aria-hidden="true">📮</span>
+            <span className="report-link-text" aria-hidden="true">
+              보고서
+            </span>
+          </a>
           <button type="button" className="button ghost" onClick={logout}>
             로그아웃
           </button>
@@ -178,6 +211,12 @@ function Main({
           <People />
         )}
       </main>
+
+      {reportOpen && (
+        <Suspense fallback={null}>
+          <Report member={member} onClose={() => leaveReport()} onGo={(to) => leaveReport(to)} />
+        </Suspense>
+      )}
 
       {!writing && (
         <nav className="tabs">
