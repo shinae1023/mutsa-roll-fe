@@ -1,5 +1,5 @@
 import { load, remove, save } from './storage'
-import type { Member, MyPaper, ReceivedCard, WrittenPaper } from './types'
+import type { Member, MyPaper, MyPublicLetter, PublicCard, PublicLetter, ReceivedCard, WrittenPaper } from './types'
 
 export interface Session {
   accessToken: string
@@ -41,6 +41,8 @@ export function clearSession(): void {
  */
 const answers = new Map<() => Promise<unknown>, unknown>()
 const inFlight = new Map<() => Promise<unknown>, Promise<unknown>>()
+/** Bumped when an answer goes out of date, so that a request already on its way does not bring the old one back. */
+const versions = new Map<() => Promise<unknown>, number>()
 let generation = 0
 
 export function cachedAnswer<T>(fetcher: () => Promise<T>): T | undefined {
@@ -52,10 +54,11 @@ export function fetchFresh<T>(fetcher: () => Promise<T>): Promise<T> {
   const pending = inFlight.get(fetcher) as Promise<T> | undefined
   if (pending) return pending
   const asked = generation
+  const version = versions.get(fetcher)
   const request = fetcher()
     .then((answer) => {
       // A logout or another login meanwhile: this answer belongs to nobody now.
-      if (asked === generation) answers.set(fetcher, answer)
+      if (asked === generation && version === versions.get(fetcher)) answers.set(fetcher, answer)
       return answer
     })
     .finally(() => {
@@ -65,13 +68,28 @@ export function fetchFresh<T>(fetcher: () => Promise<T>): Promise<T> {
   return request
 }
 
+/**
+ * After a change on the server: forgets these answers, also any still on their way, and loads them again right away
+ * for the screen that comes next.
+ */
+export function refreshAnswers(...fetchers: (() => Promise<unknown>)[]): void {
+  for (const fetcher of fetchers) {
+    answers.delete(fetcher)
+    inFlight.delete(fetcher)
+    versions.set(fetcher, (versions.get(fetcher) ?? 0) + 1)
+    void fetchFresh(fetcher).catch(() => {})
+  }
+}
+
 export function forgetAnswers(): void {
   generation++
   answers.clear()
   inFlight.clear()
 }
 
-async function send(path: string, init: { body?: unknown; token?: string } = {}): Promise<Response> {
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
+
+async function send(path: string, init: { body?: unknown; token?: string; method?: Method } = {}): Promise<Response> {
   const headers: Record<string, string> = {}
   if (init.body !== undefined) headers['Content-Type'] = 'application/json'
   if (init.token) headers.Authorization = `Bearer ${init.token}`
@@ -79,7 +97,7 @@ async function send(path: string, init: { body?: unknown; token?: string } = {})
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS)
   try {
     return await fetch(path, {
-      method: init.body === undefined ? 'GET' : 'POST',
+      method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: abort.signal,
@@ -113,6 +131,8 @@ function reasonOf(body: Record<string, unknown> | null): string | undefined {
 
 async function json<T>(response: Response): Promise<T> {
   if (!response.ok) throw new ApiError(response.status, reasonOf(await errorBody(response)))
+  // 204: done, with nothing to tell.
+  if (response.status === 204) return undefined as T
   try {
     return (await response.json()) as T
   } catch {
@@ -150,16 +170,16 @@ function refreshAccessToken(session: Session): Promise<string> {
 }
 
 /** An authenticated call as the logged-in member, renewing an expired access token once. */
-async function call<T>(path: string, body?: unknown): Promise<T> {
+async function call<T>(path: string, body?: unknown, method?: Method): Promise<T> {
   const session = getSession()
   if (!session) {
     onSessionEnd()
     throw new ApiError(401)
   }
-  let response = await send(path, { body, token: session.accessToken })
+  let response = await send(path, { body, method, token: session.accessToken })
   if (response.status === 401) {
     const token = await refreshAccessToken(session)
-    response = await send(path, { body, token })
+    response = await send(path, { body, method, token })
     if (response.status === 401) clearSession()
   }
   return json<T>(response)
@@ -187,27 +207,54 @@ export interface WriteRequest {
 export const getRecipients = () => call<Member[]>('/api/recipients')
 export async function writePaper(request: WriteRequest): Promise<WrittenPaper> {
   const written = await call<WrittenPaper>('/api/rolling-papers', request)
-  // The list of my papers is out of date now; load it right away for the screen that comes next.
-  answers.delete(getMyPapers)
-  void fetchFresh(getMyPapers).catch(() => {})
+  // The list of my papers is out of date now.
+  refreshAnswers(getMyPapers)
   return written
 }
 export const getMyPapers = () => call<MyPaper[]>('/api/rolling-papers/mine')
+
+export type PublicLetterRequest = Omit<WriteRequest, 'recipientId'>
+
+/** A letter to everyone, hung on the public tree; same rules (and the same submission key idea) as a paper. */
+export async function writePublicLetter(request: PublicLetterRequest): Promise<PublicLetter> {
+  const written = await call<PublicLetter>('/api/public-letters', request)
+  refreshAnswers(getMyPublicLetters)
+  return written
+}
+export const getMyPublicLetters = () => call<MyPublicLetter[]>('/api/public-letters/mine')
 
 /** When the cards open, and the server's clock now, so the countdown is right even on a phone whose clock is off. */
 export const getReveal = () => call<{ revealAt: string; now: string }>('/api/reveal')
 
 /** Before the reveal the recipient learns nothing about their tree, not even how many papers it holds. */
-export type Tree = { revealed: true; cards: ReceivedCard[] } | { revealed: false }
+export type Tree<Card = ReceivedCard> = { revealed: true; cards: Card[] } | { revealed: false }
 
 /** The server alone decides whether the reveal instant has passed: it answers 403 until then. */
-export async function getTree(): Promise<Tree> {
+async function treeCards<Card>(path: string): Promise<Tree<Card>> {
   try {
-    return { revealed: true, cards: await call<ReceivedCard[]>('/api/received-papers') }
+    return { revealed: true, cards: await call<Card[]>(path) }
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 403) throw error
     return { revealed: false }
   }
+}
+
+export const getTree = () => treeCards<ReceivedCard>('/api/received-papers')
+/** The tree everyone shares: letters to everyone and papers their recipients shared. Locked like the others. */
+export const getPublicTree = () => treeCards<PublicCard>('/api/public-tree')
+
+/** Hangs a received paper on the public tree as well, or takes it off again. */
+export async function setCardShared(id: string, shared: boolean): Promise<void> {
+  await call<void>(`/api/received-papers/${encodeURIComponent(id)}/share`, undefined, shared ? 'PUT' : 'DELETE')
+  refreshAnswers(getTree, getPublicTree)
+}
+
+/** Sharing has its own reasons for a refusal: too early (403), or not a paper of mine (404). */
+export function shareErrorMessage(error: unknown): string {
+  const status = error instanceof ApiError ? error.status : -1
+  if (status === 403) return '트리가 열린 뒤에 공유할 수 있어요.'
+  if (status === 404) return '이 카드를 찾을 수 없어요.'
+  return errorMessage(error)
 }
 
 export function errorMessage(error: unknown): string {

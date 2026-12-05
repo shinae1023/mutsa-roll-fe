@@ -17,6 +17,11 @@ const LOGIN_HINT = '아기사자는 받은 입장코드로 처음 들어온 뒤 
 const STAFF = { name: '박프론', code: 'SAMPLE-5XMB2QLS' }
 const PRESIDENT = { name: '홍대표', code: 'SAMPLE-7KQ2M9XA', part: '백엔드' }
 
+/** The four tabs, short enough to sit side by side on the narrowest phone. */
+const TABS = ['편지 쓰기', '내가 쓴 편지', '내 트리', '공용 트리']
+/** A letter to everyone, written anonymously by the 아기사자 before the reveal. */
+const TO_ALL = { content: '모두 메리 크리스마스! 한 해 동안 고마웠어요 ⛄', stationery: '눈 오는 밤' }
+
 /** 500 visible characters, with no space to break a line at. */
 const LONG = '👨‍👩‍👧‍👦🇰🇷' + '메'.repeat(498)
 
@@ -321,6 +326,54 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
         await shot(page, `${role}-3-mine`)
       }))
   }
+  await test.step('아기사자: 모두에게 익명 편지 쓰기, 공용 트리는 공개 전 잠김', () =>
+    inPhone(browser, phone, MEMBER, async (page) => {
+      // Set apart above the 운영진, and not one of the name cards.
+      const toAll = page.getByRole('link', { name: /모두에게/ })
+      await expect(toAll).toBeVisible()
+      const allBox = (await toAll.boundingBox())!
+      const staffBox = (await page.getByRole('heading', { name: '운영진', exact: true }).boundingBox())!
+      expect(allBox.y).toBeLessThan(staffBox.y)
+      await expect(page.locator('.name-card')).toHaveCount(6)
+      await toAll.tap()
+
+      await expect(page.getByRole('heading', { name: 'To. 모두에게' })).toBeVisible()
+      await expect(page.getByText('공용 트리에 걸려 12월 17일 18:00에 모두에게 공개돼요')).toBeVisible()
+      await expect(page.getByRole('radio', { name: TO_ALL.stationery })).toBeChecked()
+      const send = page.getByRole('button', { name: '등록하기' })
+      await expect(send).toBeDisabled()
+      await page.getByRole('radio', { name: '익명' }).tap()
+      await page.getByLabel('내용').fill(TO_ALL.content)
+      await expect(page.getByText(/^\d+ \/ 500자$/)).toBeVisible()
+      await checkLayout(page, 'compose to everyone')
+      await shot(page, '아기사자-모두에게-1-compose')
+      await send.dblclick()
+
+      // In the same list as the paper to 박프론, newest first.
+      await expect(page.getByRole('status')).toHaveText(/보냈어요/)
+      const mine = page.locator('.my-papers li')
+      await expect(mine).toHaveCount(2)
+      await expect(mine.first()).toContainText('To. 모두에게')
+      await expect(mine.first().locator('.paper-body')).toHaveText(TO_ALL.content)
+      await expect(mine.first().locator('.tag')).toHaveText('익명')
+      await expect(mine.nth(1)).toContainText(`To. ${STAFF.name}`)
+      await checkLayout(page, 'mine with a letter to everyone')
+      await shot(page, '아기사자-모두에게-2-mine')
+
+      // The public tree is locked like any other: the countdown and no cards.
+      const locked = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/public-tree')
+      await page.getByRole('link', { name: '공용 트리', exact: true }).tap()
+      expect((await locked).status()).toBe(403)
+      await expect(page.getByRole('heading', { name: '공용 트리' })).toBeVisible()
+      await expect(page.getByRole('status')).toContainText('트리가 열려요')
+      await expect(page.getByLabel('공개까지 남은 시간')).toHaveText(/^(\d+일 )?\d{2}:\d{2}:\d{2}$/)
+      await expect(page.getByTestId('christmas-tree')).toBeVisible()
+      await expect(page.locator('.hung')).toHaveCount(0)
+      await expect(page.getByTestId('christmas-tree')).not.toContainText(/\d/)
+      await checkLayout(page, 'locked public tree')
+      await shot(page, '아기사자-모두에게-3-public-locked')
+    }))
+
   // Each tree already has the one paper written above.
   for (const { who, cards } of ROLES) await fillTree(who, cards - 1)
 
@@ -329,6 +382,7 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
       inPhone(browser, phone, who, async (page) => {
         const asked: string[] = []
         page.on('request', (request) => asked.push(new URL(request.url()).pathname))
+        await expect(page.locator('nav.tabs a')).toHaveText(TABS.map((label) => new RegExp(`${label}$`)))
         const locked = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/received-papers')
         await page.getByRole('link', { name: '내 트리' }).tap()
         expect((await locked).status()).toBe(403)
@@ -387,4 +441,78 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
         expect(letters).toContain(`From. ${from}|${received.content}`)
       }))
   }
+
+  // The president received a single paper: the long one from the part staff, under their real name.
+  const shared = ROLES.find((r) => r.to === PRESIDENT)!
+  await test.step('대표: 8 받은 카드를 공용 트리에 공유', () =>
+    inPhone(browser, phone, PRESIDENT, async (page) => {
+      await page.getByRole('link', { name: '내 트리' }).tap()
+      await page.getByTestId('christmas-tree').getByRole('button').first().tap()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog.locator('.paper-body')).toHaveText(shared.content, { useInnerText: false })
+      await expect(dialog).toContainText('공유하면 모든 사람이 공용 트리에서 볼 수 있어요. 보낸 사람 표시는 그대로예요(익명은 익명).')
+      await dialog.getByRole('button', { name: '공용 트리에 공유하기' }).tap()
+      await expect(dialog.getByRole('button', { name: '공유 취소' })).toBeVisible()
+      await expect(dialog).toContainText('공용 트리에 걸려 있어요')
+      await expect(dialog.getByRole('button', { name: '닫기' })).toBeInViewport({ ratio: 1 })
+      await checkLayout(page, 'card shared')
+      await shot(page, 'card-대표-shared')
+      await dialog.getByRole('button', { name: '닫기' }).tap()
+      // Opened again, it still says shared.
+      await page.getByTestId('christmas-tree').getByRole('button').first().tap()
+      await expect(dialog.getByRole('button', { name: '공유 취소' })).toBeVisible()
+    }))
+
+  /** The cards of the public tree, each as "To|label|From|letter". */
+  async function publicCards(page: Page, count: number) {
+    await page.getByRole('link', { name: '공용 트리', exact: true }).tap()
+    await expect(page.getByRole('heading', { name: '공용 트리' })).toBeVisible()
+    const hung = page.getByTestId('christmas-tree').getByRole('button')
+    await expect(hung).toHaveCount(count)
+    await expect(page.locator('.count')).toContainText(`${count}장`)
+    await checkLayout(page, 'public tree')
+    const found: string[] = []
+    for (let i = 0; i < count; i++) {
+      await hung.nth(i).tap()
+      const dialog = page.getByRole('dialog', { name: '공용 트리 카드' })
+      await expect(dialog).toBeVisible()
+      // Nothing to share or unshare here: only whose card it is can do that, on their own tree.
+      await expect(dialog.getByRole('button')).toHaveText(['닫기'])
+      await checkLayout(page, 'public card')
+      const label = (await dialog.locator('.shared-label').count()) ? await dialog.locator('.shared-label').textContent() : ''
+      found.push(
+        [
+          await dialog.locator('.recipient > span').first().textContent(),
+          label,
+          await dialog.locator('.sender').textContent(),
+          await dialog.locator('.paper-body').textContent(),
+        ].join('|'),
+      )
+      await dialog.getByRole('button', { name: '닫기' }).tap()
+      await expect(dialog).toBeHidden()
+    }
+    return found
+  }
+  const letterCard = `To. 모두에게||From. 익명|${TO_ALL.content}`
+  const sharedFrom = shared.sender === '익명' ? '익명' : shared.who.name
+  const sharedCard = `To. ${PRESIDENT.name}|공유된 편지|From. ${sharedFrom}|${shared.content}`
+
+  // Everyone sees it, not only the two people involved.
+  await test.step('파트원: 9 공용 트리에서 모두에게 쓴 편지와 공유된 편지 보기', () =>
+    inPhone(browser, phone, MEMBER, async (page) => {
+      const found = await publicCards(page, 2)
+      expect(found.sort()).toEqual([letterCard, sharedCard].sort())
+      await shot(page, '파트원-public-tree')
+    }))
+
+  await test.step('대표: 10 공유 취소하면 공용 트리에서 빠짐', () =>
+    inPhone(browser, phone, PRESIDENT, async (page) => {
+      await page.getByRole('link', { name: '내 트리' }).tap()
+      await page.getByTestId('christmas-tree').getByRole('button').first().tap()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('button', { name: '공유 취소' }).tap()
+      await expect(dialog.getByRole('button', { name: '공용 트리에 공유하기' })).toBeVisible()
+      await dialog.getByRole('button', { name: '닫기' }).tap()
+      expect(await publicCards(page, 1)).toEqual([letterCard])
+    }))
 })

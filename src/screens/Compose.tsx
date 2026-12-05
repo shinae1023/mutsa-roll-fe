@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { errorMessage, getRecipients } from '../api'
 import { Badges, Status, useLoad } from '../components'
-import { loadDraft, saveDraft, sentNotice, submitDraft, type Draft } from '../draft'
+import { loadDraft, saveDraft, sentNotice, submitDraft, type Draft, type DraftTarget } from '../draft'
+import { TO_ALL } from '../letters'
 import { graphemeCount, isBlankContent, MAX_CONTENT_LENGTH } from '../text'
 import { PART_LABEL, STATIONERY } from '../types'
 
-export default function Compose({ authorId, recipientId }: { authorId: number; recipientId: number }) {
+/** Writing to one member, or to everyone (target 'all': a letter for the public tree). */
+export default function Compose({ authorId, target }: { authorId: number; target: DraftTarget }) {
   const { data, error, reload } = useLoad(getRecipients)
-  const recipient = data?.find((m) => m.id === recipientId)
-  const [draft, setDraft] = useState<Draft>(() => loadDraft(authorId, recipientId))
+  const recipient = target === 'all' ? undefined : data?.find((m) => m.id === target)
+  const [draft, setDraft] = useState<Draft>(() => loadDraft(authorId, target))
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   // State updates are not immediate, so a double tap is stopped by this.
@@ -24,7 +26,7 @@ export default function Compose({ authorId, recipientId }: { authorId: number; r
   const change = (patch: Partial<Draft>) => {
     const next = { ...draft, ...patch }
     setDraft(next)
-    saveDraft(authorId, recipientId, next)
+    saveDraft(authorId, target, next)
   }
 
   const length = graphemeCount(draft.content)
@@ -44,7 +46,7 @@ export default function Compose({ authorId, recipientId }: { authorId: number; r
     setSending(true)
     setMessage(null)
     try {
-      const result = await submitDraft(authorId, recipientId, { ...draft, stationery, anonymous })
+      const result = await submitDraft(authorId, target, { ...draft, stationery, anonymous })
       if (!mounted.current) return
       if (result.sent) {
         sentNotice.pending = true
@@ -53,7 +55,7 @@ export default function Compose({ authorId, recipientId }: { authorId: number; r
       }
       setDraft(result.draft)
       setMessage(
-        '앞서 보낸 글이 이미 등록되어 있어요(내가 쓴 롤링페이퍼에서 확인). 지금 화면의 글은 아직 등록되지 않았어요. 한 장 더 보내려면 다시 등록해 주세요.',
+        '앞서 보낸 글이 이미 등록되어 있어요(내가 쓴 편지에서 확인). 지금 화면의 글은 아직 등록되지 않았어요. 한 장 더 보내려면 다시 등록해 주세요.',
       )
     } catch (failure) {
       setMessage(errorMessage(failure))
@@ -68,7 +70,7 @@ export default function Compose({ authorId, recipientId }: { authorId: number; r
     </a>
   )
 
-  if (!recipient) {
+  if (target !== 'all' && !recipient) {
     return (
       <>
         {back}
@@ -81,10 +83,17 @@ export default function Compose({ authorId, recipientId }: { authorId: number; r
   return (
     <>
       {back}
-      <h1 className="to">
-        To. {recipient.name}
-        <span className="muted"> {PART_LABEL[recipient.part]}</span> <Badges member={recipient} />
-      </h1>
+      {recipient ? (
+        <h1 className="to">
+          To. {recipient.name}
+          <span className="muted"> {PART_LABEL[recipient.part]}</span> <Badges member={recipient} />
+        </h1>
+      ) : (
+        <>
+          <h1 className="to">To. {TO_ALL}</h1>
+          <p className="notice to-all-hint">🌲 공용 트리에 걸려 12월 17일 18:00에 모두에게 공개돼요</p>
+        </>
+      )}
       <form onSubmit={submit}>
         <fieldset disabled={sending}>
           <legend>편지지</legend>

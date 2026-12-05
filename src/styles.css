@@ -63,7 +63,9 @@ html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   bottom: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* One column per tab: four fit on a 320px wide phone, each label on at most two lines. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   background: #0a1f19;
   border-top: 2px solid var(--berry);
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -79,6 +81,7 @@ html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   text-decoration: none;
   text-align: center;
   font-size: 0.75rem;
+  line-height: 1.3;
 }
 .tabs a[aria-current='page'] { color: var(--gold); font-weight: 700; background: #17382d; }
 
@@ -337,3 +340,31 @@ button.hung:not(.opened) span { display: inline-block; animation: sway 1.5s ease
 .sender { margin: 8px 0 0; text-align: right; font-weight: 700; }
 .code-changed { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .code-changed p { margin: 0; }
+
+/* A letter to everyone: set apart from the name cards, above them. */
+.all-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 8px 0 4px;
+  padding: 14px 12px;
+  border: 2px dashed var(--gold);
+  border-radius: 16px;
+  background: radial-gradient(1.5px 1.5px at 12px 14px, #fff 50%, transparent 51%) 0 0 / 38px 38px, #1d3557;
+  color: #f1f6ff;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 0 0 2px var(--berry);
+}
+.all-card-title { font-size: 1.2rem; font-weight: 800; color: var(--gold); }
+.all-card-sub { font-size: 0.85rem; }
+.to-all-hint { margin-top: 0; font-size: 0.9rem; }
+.intro { margin: -4px 0 8px; font-size: 0.9rem; }
+
+/* Whom a card on the public tree was for. */
+.recipient { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-weight: 700; }
+.shared-label { font-size: 0.75rem; font-weight: 700; }
+.share-box { display: grid; gap: 6px; }
+.share-note { margin: 0; font-size: 0.8rem; line-height: 1.45; }
+.share-error { margin: 0; padding: 6px 10px; border-radius: 10px; background: #6d201a; color: #fff; font-size: 0.85rem; }
