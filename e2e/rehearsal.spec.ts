@@ -253,9 +253,18 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
   for (const { role, who, to, stationery, sender, content } of ROLES) {
     await test.step(`${role}: 1-5 로그인, 상대 선택, 작성, 확인`, () =>
       inPhone(browser, phone, who, async (page) => {
-        // Your own card is not listed (the other 김민준 is in a part this one cannot see).
-        await expect(page.locator('.name-card').first()).toBeVisible()
-        await expect(page.locator('.name-card').filter({ hasText: who.name })).toHaveCount(0)
+        // Everyone else of every part is listed, but not yourself: 7 people in the sample roster, minus you.
+        await expect(page.locator('.name-card')).toHaveCount(6)
+        const sameName = page.locator('.name-card').filter({ hasText: who.name })
+        if (who === MEMBER) {
+          // The other 김민준, of the backend part, is someone else and is listed.
+          await expect(sameName).toHaveCount(1)
+          await expect(sameName).toContainText('백엔드')
+        } else {
+          await expect(sameName).toHaveCount(0)
+        }
+        // Parts do not matter any more: 이디자 (기획/디자인) is there for everyone.
+        await expect(page.locator('.name-card').filter({ hasText: '이디자' })).toHaveCount(1)
         if (who !== PRESIDENT) {
           // Once only, first among the 운영진, with the part shown next to the badge.
           const president = page.locator('.name-card').filter({ hasText: PRESIDENT.name })
@@ -263,8 +272,7 @@ test('every role can do the whole flow on a phone', async ({ browser, contextOpt
           const group = page.locator('section').filter({ has: page.getByRole('heading', { name: '운영진', exact: true }) })
           await expect(group.locator('.name-card').first()).toContainText(PRESIDENT.name)
           // Only two groups: 운영진 and 아기사자, no group per part.
-          // The sample frontend member sees only staff (the president and 박프론); 박프론 also sees 김민준.
-          await expect(page.locator('section h2')).toHaveText(who === STAFF ? ['운영진', '아기사자'] : ['운영진'])
+          await expect(page.locator('section h2')).toHaveText(['운영진', '아기사자'])
           await expect(president).toContainText(PRESIDENT.part)
           await expect(president).toContainText('👑 대표')
         }
