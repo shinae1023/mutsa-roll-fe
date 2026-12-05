@@ -9,7 +9,7 @@ export interface ImageLetter {
   stationery: Stationery
 }
 
-export const IMAGE_FOOTER = '멋쟁이사자처럼 홍익대 롤링페이퍼 2026'
+export const IMAGE_FOOTER = '멋쟁이사자처럼 홍익대학교 롤링페이퍼 2026'
 
 const FAMILY =
   'system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
