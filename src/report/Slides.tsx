@@ -94,7 +94,7 @@ export function SlideView({
           </>
         )}
         <button type="button" className="rp-ghost" onClick={onList}>
-          추억 목록으로
+          {event.open ? '📸 사진 올리러 가기' : '추억 목록으로'}
         </button>
         <p className="rp-next-hint">잠시 뒤 저절로 이어져요</p>
       </div>

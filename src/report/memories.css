@@ -157,6 +157,47 @@
 .rp-card:active .rp-play { transform: scale(0.9); }
 .rp-to-ending { margin-top: 26px; }
 
+/* 종무식 before anybody has added a photo: an invitation in place of the cover. */
+.rp-card-invite {
+  position: absolute;
+  inset: 0 0 26%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 12%;
+  text-align: center;
+}
+.rp-card-invite-icon {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border: 1.5px dashed #f3dc9bb3;
+  border-radius: 50%;
+  font-size: 2rem;
+  background: #00000033;
+}
+.rp-card-invite-text { font-size: 1.15rem; font-weight: 800; line-height: 1.45; color: #fff; text-shadow: 0 2px 10px #0009; }
+.rp-card.is-empty .rp-play { font-size: 1.6rem; }
+/* Under an open memory: everybody adds photos to it. */
+.rp-add { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 12px; }
+.rp-add-button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1.5px solid #f3dc9bcc;
+  border-radius: 999px;
+  background: #f3dc9b26;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.rp-add-button:disabled { opacity: 0.7; cursor: progress; }
+.rp-add-note { margin: 0; font-size: 0.85rem; color: #ffffffb3; text-align: center; }
+.rp-add-note.is-error { color: #ffb4a8; font-weight: 700; }
+
 @media (prefers-reduced-motion: reduce) {
   .rp-card-title .rp-letter { opacity: 1; transform: none; }
   .rp-card { will-change: auto; }
