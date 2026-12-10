@@ -83,8 +83,8 @@ export const EVENTS: ReportEvent[] = [
     date: '2026-08-25',
     emoji: '💻',
     colors: ['#0b1d3a', '#6c8cff'],
-    photos: photos('central-hackathon', 6),
-    captions: ['밤새 디버깅한 날 🌙', '에너지 드링크와 함께한 새벽 ⚡', '드디어 돌아가는 코드! 🎉', '끝까지 포기하지 않았어요', '해 뜨는 걸 같이 봤죠 🌅'],
+    photos: [1, 2, 3, 4].map((n) => `/report/central-hackathon/${n}.jpg`),
+    captions: ['코엑스 마곡, 해커톤 입장! 🎟️', '버거로 충전하고, 무대에서 발표까지 🎤', '애니멀 리그 앞에서 다 함께 어흥! 🦁'],
   },
   {
     slug: 'sinchon-thon',
