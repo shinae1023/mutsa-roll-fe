@@ -73,8 +73,8 @@ export const EVENTS: ReportEvent[] = [
     date: '2026-07-23',
     emoji: '💡',
     colors: ['#5a2a0c', '#ffcf5c'],
-    photos: photos('agedon', 4),
-    captions: ['아이디어가 끝없이 쏟아졌어요 💡', '포스트잇이 벽을 가득 채운 날', '땀 흘리며 함께 만든 여름 ☀️'],
+    photos: [1, 2, 3].map((n) => `/report/agedon/${n}.jpg`),
+    captions: ['노트북 앞에서 모두가 진지했던 하루 💻', '수상팀, 축하해요! 🏆', '또 하나의 수상팀, 박수 👏'],
   },
   {
     slug: 'central-hackathon',
