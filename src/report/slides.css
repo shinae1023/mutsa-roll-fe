@@ -16,6 +16,9 @@
 .rp-kb.m-1 img { animation-name: rp-kb-out; }
 .rp-kb.m-2 img { animation-name: rp-kb-pan; }
 .rp-kb.m-3 img { animation-name: rp-kb-diag; }
+/* A landscape photo: whole, over a blurred, darkened copy of itself filling the screen. */
+.rp-kb.wide .rp-kb-photo { position: relative; object-fit: contain; }
+.rp-kb img.rp-kb-backdrop { position: absolute; inset: 0; object-fit: cover; filter: blur(22px) brightness(0.55) saturate(1.2); transform: scale(1.2); animation: none; }
 @keyframes rp-kb-in { from { transform: scale(1.02); } to { transform: scale(1.2); } }
 @keyframes rp-kb-out { from { transform: scale(1.22); } to { transform: scale(1.04); } }
 @keyframes rp-kb-pan { from { transform: scale(1.16) translateX(-5%); } to { transform: scale(1.16) translateX(5%); } }

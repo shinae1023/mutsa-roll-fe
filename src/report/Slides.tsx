@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { ReportEvent } from './content'
 import { formatEventDate, type MemorySlide } from './logic'
 import { Burst, colorsOf, vars } from './ui'
@@ -60,9 +61,7 @@ export function SlideView({
   if (slide.kind === 'photo') {
     return (
       <div className={className}>
-        <div className={`rp-kb m-${slide.motion}`}>
-          <img src={event.photos[slide.photo]} alt={alt(slide.photo)} decoding="async" />
-        </div>
+        <KenBurns src={event.photos[slide.photo]} alt={alt(slide.photo)} motion={slide.motion} />
         <div className="rp-slide-shade soft" />
         <Leaks />
         {slide.caption && <Caption text={slide.caption} />}
@@ -146,5 +145,25 @@ function Caption({ text }: { text: string }) {
         </span>
       ))}
     </p>
+  )
+}
+
+/**
+ * A photo slowly zooming and panning. A landscape photo is shown whole, not cropped to the tall screen, over a blurred
+ * copy of itself, so a group photo keeps everyone in it.
+ */
+function KenBurns({ src, alt, motion }: { src: string; alt: string; motion: number }) {
+  const [wide, setWide] = useState(false)
+  return (
+    <div className={`rp-kb m-${motion}${wide ? ' wide' : ''}`}>
+      {wide && <img className="rp-kb-backdrop" src={src} alt="" aria-hidden="true" decoding="async" />}
+      <img
+        className="rp-kb-photo"
+        src={src}
+        alt={alt}
+        decoding="async"
+        onLoad={(e) => setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight)}
+      />
+    </div>
   )
 }
