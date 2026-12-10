@@ -1,11 +1,11 @@
+import { useState } from 'react'
 import type { ReportEvent } from './content'
 import { formatEventDate, type MemorySlide } from './logic'
 import { Burst, colorsOf, vars } from './ui'
 import './slides.css'
 
 /**
- * One slide of a memory: the title over the cover, a photo slowly zooming and panning (Ken Burns), a collage of
- * polaroids, or the card leading on to the next memory. A slide coming in fades, slides or zooms in over the last one.
+ * One slide of a memory: the title over the cover, a photo slowly zooming and panning (Ken Burns), or the card leading on to the next memory. A slide coming in fades, slides or zooms in over the last one.
  */
 export function SlideView({
   slide,
@@ -24,7 +24,7 @@ export function SlideView({
   onNext: () => void
   onList: () => void
 }) {
-  const enter = slide.kind === 'photo' || slide.kind === 'collage' ? slide.enter : 'fade'
+  const enter = slide.kind === 'photo' ? slide.enter : 'fade'
   const className = `rp-slide rp-slide-${slide.kind}${entering ? ` enter-${enter}${back ? ' from-left' : ''}` : ''}`
   const alt = (photo: number) => `${event.title} 사진 ${photo + 1}`
   // Coming in over the last slide: a glint of gold light and a little burst of sparkles.
@@ -60,28 +60,8 @@ export function SlideView({
   if (slide.kind === 'photo') {
     return (
       <div className={className}>
-        <div className={`rp-kb m-${slide.motion}`}>
-          <img src={event.photos[slide.photo]} alt={alt(slide.photo)} decoding="async" />
-        </div>
+        <KenBurns src={event.photos[slide.photo]} alt={alt(slide.photo)} motion={slide.motion} />
         <div className="rp-slide-shade soft" />
-        <Leaks />
-        {slide.caption && <Caption text={slide.caption} />}
-        {glint}
-      </div>
-    )
-  }
-
-  if (slide.kind === 'collage') {
-    return (
-      <div className={className}>
-        <div className="rp-collage-bg" />
-        <div className={`rp-collage n-${slide.photos.length}`}>
-          {slide.photos.map((p, k) => (
-            <span key={p} className="rp-tile" style={vars({ '--k': k })}>
-              <img src={event.photos[p]} alt={alt(p)} decoding="async" />
-            </span>
-          ))}
-        </div>
         <Leaks />
         {slide.caption && <Caption text={slide.caption} />}
         {glint}
@@ -146,5 +126,25 @@ function Caption({ text }: { text: string }) {
         </span>
       ))}
     </p>
+  )
+}
+
+/**
+ * A photo slowly zooming and panning. A landscape photo is shown whole, not cropped to the tall screen, over a blurred
+ * copy of itself, so a group photo keeps everyone in it.
+ */
+function KenBurns({ src, alt, motion }: { src: string; alt: string; motion: number }) {
+  const [wide, setWide] = useState(false)
+  return (
+    <div className={`rp-kb m-${motion}${wide ? ' wide' : ''}`}>
+      {wide && <img className="rp-kb-backdrop" src={src} alt="" aria-hidden="true" decoding="async" />}
+      <img
+        className="rp-kb-photo"
+        src={src}
+        alt={alt}
+        decoding="async"
+        onLoad={(e) => setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight)}
+      />
+    </div>
   )
 }

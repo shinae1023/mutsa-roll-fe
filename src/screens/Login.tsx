@@ -29,7 +29,7 @@ export default function Login({ onLogin }: { onLogin: (session: Session) => void
         🎄
       </div>
       <h1>
-        멋쟁이사자처럼 홍익대
+        멋쟁이사자처럼 홍익대학교
         <br />
         롤링페이퍼
       </h1>

@@ -47,6 +47,9 @@
 .rp-credit-group h3::after { transform: scaleX(-1); }
 .rp-credit-group li { font-size: 1.3rem; font-weight: 700; line-height: 2; }
 .rp-credit-group li.me { color: var(--rp-champagne); }
+.rp-credit-part + .rp-credit-part { margin-top: 20px; }
+.rp-credit-role { margin: 0 0 4px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.16em; color: #f3dc9bd0; }
+.rp-credit-names li { font-size: 1.2rem; line-height: 1.8; }
 .rp-credit-moment { display: flex; flex-direction: column; align-items: center; line-height: 1.35; margin-bottom: 14px; }
 .rp-credit-date { font-size: 0.8rem; font-weight: 600; color: #f3dc9bb8; letter-spacing: 0.04em; }
 .rp-credit-and { margin: 72px 0 0; padding-bottom: 10vh; font-size: 1.05rem; color: #ffffffd0; }
@@ -86,7 +89,6 @@
 .rp-ending-scroll .rp-final { margin: 48px auto 0; padding: 0 7cqw; }
 .rp-final { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; max-width: 360px; text-align: center; }
 /* The thank-you, big in gold foil, with sparkles bursting out of it. */
-.rp-final-deco { margin: 0; font-size: 2.4rem; line-height: 1; }
 .rp-final-message { position: relative; margin: 0 0 18px; }
 .rp-final-message .rp-burst { z-index: -1; }
 .rp-final-text {
@@ -100,10 +102,9 @@
 }
 .rp-final { isolation: isolate; }
 .rp-final > * { animation: rp-rise-in 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.rp-final > .rp-final-deco { animation: rp-pop-in 800ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
-.rp-final > :nth-child(2) { animation-delay: 200ms; }
-.rp-final > :nth-child(3) { animation-delay: 650ms; }
-.rp-final > :nth-child(4) { animation-delay: 800ms; }
+.rp-final > :nth-child(1) { animation-delay: 200ms; }
+.rp-final > :nth-child(2) { animation-delay: 650ms; }
+.rp-final > :nth-child(3) { animation-delay: 800ms; }
 .rp-final-message .rp-final-text {
   animation:
     rp-final-in 1000ms 250ms cubic-bezier(0.2, 1.2, 0.3, 1) both,
