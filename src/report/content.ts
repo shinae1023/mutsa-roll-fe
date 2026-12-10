@@ -63,7 +63,7 @@ export const EVENTS: ReportEvent[] = [
     date: '2026-03-13',
     emoji: '🏕️',
     colors: ['#12355b', '#7fd1c7'],
-    photos: photos('mt', 6),
+    photos: [1, 2, 3, 4, 5, 6].map((n) => `/report/mt/${n}.jpg`),
     captions: ['출발부터 시끌벅적 🚌', '게임하다 목이 쉬었던 밤', '새벽까지 이어진 이야기들 🌙', '이제 좀 친해진 것 같죠?', '다음 날 아침의 퉁퉁 부은 얼굴 😴'],
   },
   {
