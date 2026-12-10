@@ -133,11 +133,10 @@ describe('memory films', () => {
     expect(slideDurations(slides)).toEqual([SLIDE_MS.title, SLIDE_MS.photo, SLIDE_MS.collage, SLIDE_MS.photo, SLIDE_MS.next])
   })
 
-  it('list the six events of 2026 in order, each with photos and captions', () => {
+  it('list the six events of 2026 in order, each with photos', () => {
     expect(EVENTS.map((e) => e.title)).toEqual(['아기사자 OT', 'MT', '애거돈', '중앙해커톤', '신촌톤', '신촌연합 데모데이'])
     for (const event of EVENTS) {
-      expect(event.photos.length).toBeGreaterThanOrEqual(4)
-      expect(event.captions.length).toBeGreaterThanOrEqual(3)
+      expect(event.photos.length).toBeGreaterThanOrEqual(3)
       for (const photo of event.photos) expect(photo.startsWith(`/report/${event.slug}/`)).toBe(true)
     }
   })

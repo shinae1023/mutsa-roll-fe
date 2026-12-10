@@ -10,6 +10,7 @@
  * 3. 지금 들어 있는 `*.svg` 는 임시 그림입니다. 진짜 사진으로 바꾼 뒤 지워도 돼요.
  *
  * `captions` 는 사진 위에 한 줄씩 차례로 뜨는 문구예요. 몇 개든 괜찮고, 사진보다 적으면 나머지 사진엔 문구가 없어요.
+ * 문구 없이 사진만 보여 주려면 `captions: []` 로 비워 두세요.
  */
 
 export interface ReportEvent {
@@ -52,8 +53,8 @@ export const EVENTS: ReportEvent[] = [
     date: '2026-03-10',
     emoji: '🦁',
     colors: ['#3b1d60', '#f6a6c1'],
-    photos: photos('ot', 5),
-    captions: ['어색했던 첫 인사 👋', '이름 외우느라 바빴던 하루', '설렘 반, 긴장 반 ✨', '여기서부터 우리의 1년이 시작됐어요'],
+    photos: ['/report/ot/1.jpg', '/report/ot/2.jpg', '/report/ot/3.jpg'],
+    captions: [],
   },
   {
     slug: 'mt',
