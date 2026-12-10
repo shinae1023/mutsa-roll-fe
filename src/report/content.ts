@@ -93,8 +93,8 @@ export const EVENTS: ReportEvent[] = [
     date: '2026-08-29',
     emoji: '🔥',
     colors: ['#4a0d1f', '#ff7a59'],
-    photos: photos('sinchon-thon', 5),
-    captions: ['새로운 얼굴, 새로운 팀 🤝', '커밋, 푸시, 또 커밋', '발표 직전의 두근거림 🎤', '함께라서 가능했던 결과'],
+    photos: [1, 2, 3, 4, 5, 6, 7].map((n) => `/report/sinchon-thon/${n}.jpg`),
+    captions: ['이름표부터 설렜던 아침 🪪', '다섯 학교 사자들이 한자리에', '팀마다 포즈는 제각각 🙌', '아침부터 밤까지, 끝까지 파이팅 ✌️', '마지막은 역시 사자처럼, 어흥! 🦁'],
   },
   {
     slug: 'demoday',
