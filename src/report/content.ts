@@ -27,6 +27,11 @@ export interface ReportEvent {
   colors: [string, string]
   photos: string[]
   captions: string[]
+  /**
+   * 멤버 모두가 사진을 올리는 추억 (종무식): 위의 photos 는 비워 두고, 올라온 사진이 순서대로 들어가요. 다른 추억은
+   * 여기 적힌 사진 그대로이고 앱에서 바꿀 수 없어요.
+   */
+  open?: boolean
 }
 
 export const REPORT_YEAR = 2026
@@ -143,10 +148,21 @@ export const EVENTS: ReportEvent[] = [
       '수고했어요, 뒤풀이까지 완벽 🍻',
     ],
   },
+  {
+    slug: 'closing',
+    title: '종무식',
+    subtitle: '멋사의 마지막을 기록해보세요',
+    date: '2026-12-17',
+    emoji: '🎄',
+    colors: ['#3b0d16', '#f3dc9b'],
+    photos: [],
+    captions: [],
+    open: true,
+  },
 ]
 
 /** 엔딩 크레딧의 '함께한 순간들'에만 이어서 나오는 행사 (추억 카드는 없어요). EVENTS 다음에 차례대로. */
-export const CREDIT_EXTRAS: { title: string; date: string }[] = [{ title: '종무식', date: '2026-12-17' }]
+export const CREDIT_EXTRAS: { title: string; date: string }[] = []
 
 /** 엔딩 크레딧 명단: 적힌 그대로, 이 순서대로 올라가요. 보고 있는 사람의 이름은 금색으로 빛나요. */
 export const CREDITS: CreditSection[] = [

@@ -114,7 +114,9 @@ type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 async function send(path: string, init: { body?: unknown; token?: string; method?: Method } = {}): Promise<Response> {
   const headers: Record<string, string> = {}
-  if (init.body !== undefined) headers['Content-Type'] = 'application/json'
+  // A FormData body (a photo) sets its own multipart type.
+  const form = init.body instanceof FormData
+  if (init.body !== undefined && !form) headers['Content-Type'] = 'application/json'
   if (init.token) headers.Authorization = `Bearer ${init.token}`
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS)
@@ -122,7 +124,7 @@ async function send(path: string, init: { body?: unknown; token?: string; method
     return await fetch(path, {
       method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
       headers,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      body: init.body === undefined ? undefined : form ? (init.body as FormData) : JSON.stringify(init.body),
       signal: abort.signal,
       cache: 'no-store',
     })
@@ -322,6 +324,40 @@ export function shareErrorMessage(error: unknown): string {
   const status = error instanceof ApiError ? error.status : -1
   if (status === 403) return '트리가 열린 뒤에 공유할 수 있어요.'
   if (status === 404) return '이 카드를 찾을 수 없어요.'
+  return errorMessage(error)
+}
+
+/** A photo a member added to an open memory of the year-end report (종무식). */
+export interface AddedPhoto {
+  id: string
+  /** The memory's slug, as in report/content.ts. */
+  event: string
+  caption: string | null
+  uploaderName: string
+  /** Whether I may delete it: I added it, or I am the president. */
+  deletable: boolean
+}
+
+export const getAddedPhotos = () => call<AddedPhoto[]>('/api/report/photos')
+
+/** The picture itself: served without a token, by its random ID, so an <img> shows it. */
+export const addedPhotoUrl = (id: string) => `/api/report/photos/${encodeURIComponent(id)}/image`
+
+export async function addPhoto(event: string, photo: Blob): Promise<AddedPhoto> {
+  const form = new FormData()
+  form.append('event', event)
+  form.append('file', photo, 'photo.jpg')
+  return call<AddedPhoto>('/api/report/photos', form)
+}
+
+export const deletePhoto = (id: string) => call<void>(`/api/report/photos/${encodeURIComponent(id)}`, undefined, 'DELETE')
+
+/** The server explains its refusals itself (too many photos, not a photo, not mine). */
+export function photoErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.reason) return error.reason
+  if (error instanceof ApiError && error.status === 413) return '사진이 너무 커요.'
+  if (error instanceof ApiError && error.status === 403) return '내가 올린 사진만 지울 수 있어요.'
+  if (error instanceof ApiError && error.status === 404) return '이미 지워진 사진이에요.'
   return errorMessage(error)
 }
 

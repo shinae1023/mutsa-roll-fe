@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { EVENTS, type ReportEvent } from './content'
+import { deletePhoto, photoErrorMessage } from '../api'
 import { preload, useReducedMotion } from './effects'
 import { formatEventDate, memorySlides, photosOf, slideDurations } from './logic'
+import type { ShownEvent } from './photos'
 import { SlideView } from './Slides'
 import { TapZones, useArrowKeys, useStory } from './story'
 import { CloseButton, colorsOf } from './ui'
@@ -23,6 +24,7 @@ function insetFrom(rect: DOMRect, box: DOMRect): string {
  * Grows out of its card; tap right/left for next/previous, hold to pause, swipe down or ✕ to close.
  */
 export default function Player({
+  events,
   index,
   origin,
   closing,
@@ -30,7 +32,9 @@ export default function Player({
   onClosed,
   onNext,
   onEnding,
+  onDeleted,
 }: {
+  events: ShownEvent[]
   index: number
   origin: DOMRect | null
   closing: boolean
@@ -38,9 +42,14 @@ export default function Player({
   onClosed: () => void
   onNext: () => void
   onEnding: () => void
+  /** An added photo deleted from here: the player closes, and the memory shows one photo less next time. */
+  onDeleted: (id: string) => void
 }) {
-  const event = EVENTS[index]
-  const next = EVENTS[index + 1] as ReportEvent | undefined
+  // As it was when it opened, so that a photo deleted meanwhile does not shift the slides under the viewer.
+  const [event] = useState(() => events[index])
+  const next = events[index + 1] as ShownEvent | undefined
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const [slides] = useState(() => memorySlides(event.photos.length, event.captions))
   const [durations] = useState(() => slideDurations(slides))
   const [held, setHeld] = useState(false)
@@ -50,9 +59,24 @@ export default function Player({
   const date = formatEventDate(event.date)
 
   const continueOn = useCallback(() => (next ? onNext() : onEnding()), [next, onNext, onEnding])
-  const story = useStory({ durations, paused: held || dragging || closing, onEnd: continueOn })
+  const story = useStory({ durations, paused: held || dragging || closing || deleting, onEnd: continueOn })
   useArrowKeys(() => story.go(-1), () => story.go(1))
   const current = slides[story.index]
+  const shownAdded = current.kind === 'photo' ? event.added[current.photo] : undefined
+
+  const remove = async () => {
+    if (!shownAdded || deleting || !window.confirm('이 사진을 지울까요? 지우면 되돌릴 수 없어요.')) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await deletePhoto(shownAdded.id)
+      onDeleted(shownAdded.id)
+      onClose()
+    } catch (error) {
+      setDeleteError(photoErrorMessage(error))
+      setDeleting(false)
+    }
+  }
 
   // The slide before stays underneath while the new one comes in.
   const [layers, setLayers] = useState<{ index: number; back: boolean }[]>([{ index: 0, back: false }])
@@ -162,8 +186,18 @@ export default function Player({
             <strong>{event.title}</strong>
             <span>{date}</span>
           </span>
+          {shownAdded?.deletable && (
+            <button type="button" className="rp-text-button rp-delete-photo" disabled={deleting} onClick={remove}>
+              {deleting ? '지우는 중…' : '사진 지우기'}
+            </button>
+          )}
           <CloseButton label="추억 닫기" onClick={onClose} />
         </div>
+        {deleteError && (
+          <p className="rp-story-error" role="alert">
+            {deleteError}
+          </p>
+        )}
       </div>
       <p className="sr-only" aria-live="polite" data-testid="story-text">
         {srText}

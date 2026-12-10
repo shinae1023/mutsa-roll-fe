@@ -31,6 +31,7 @@ describe('report dates and numbers', () => {
       '2026년 8월 29일',
       '2026년 10월 31일',
       '2026년 11월 21일',
+      '2026년 12월 17일',
     ])
   })
 
@@ -132,9 +133,11 @@ describe('memory films', () => {
     expect(slideDurations(slides)).toEqual([SLIDE_MS.title, SLIDE_MS.photo, SLIDE_MS.photo, SLIDE_MS.photo, SLIDE_MS.photo, SLIDE_MS.next])
   })
 
-  it('list the seven events of 2026 in order, each with photos', () => {
-    expect(EVENTS.map((e) => e.title)).toEqual(['아기사자 OT', 'MT', '애거돈', '중앙해커톤', '신촌톤', '킥오프', '신촌연합 데모데이'])
-    for (const event of EVENTS) {
+  it('list the eight events of 2026 in order, each with its own photos but 종무식, filled by everyone', () => {
+    expect(EVENTS.map((e) => e.title)).toEqual(['아기사자 OT', 'MT', '애거돈', '중앙해커톤', '신촌톤', '킥오프', '신촌연합 데모데이', '종무식'])
+    const closing = EVENTS.at(-1)!
+    expect(closing).toMatchObject({ open: true, photos: [], date: '2026-12-17', subtitle: '멋사의 마지막을 기록해보세요' })
+    for (const event of EVENTS.filter((e) => !e.open)) {
       expect(event.photos.length).toBeGreaterThanOrEqual(3)
       for (const photo of event.photos) expect(photo.startsWith(`/report/${event.slug}/`)).toBe(true)
     }
@@ -165,8 +168,7 @@ describe('end credits', () => {
     const moments = creditMoments(EVENTS, CREDIT_EXTRAS)
     expect(moments.map((m) => m.title)).toEqual(['아기사자 OT', 'MT', '애거돈', '중앙해커톤', '신촌톤', '킥오프', '신촌연합 데모데이', '종무식'])
     expect(moments.at(-1)).toEqual({ title: '종무식', date: '2026년 12월 17일' })
-    // Only in the credits: no memory card for it.
-    expect(EVENTS.some((e) => e.title === '종무식')).toBe(false)
+    expect(moments.filter((m) => m.title === '종무식')).toHaveLength(1)
   })
 
   it('rolls at about 100px a second, within limits', () => {
