@@ -1,0 +1,150 @@
+/* 2026 멋사 연말 보고서: the year in numbers. */
+
+/* ── Opening: the year in numbers ───────────────────────────────────────── */
+
+.rp-opening.rp-phase { animation: none; }
+.rp-open-bg {
+  position: absolute;
+  inset: -30%;
+  background: var(--bg);
+  animation:
+    rp-fade-in 500ms ease both,
+    rp-drift 7s ease-in-out infinite alternate;
+}
+@keyframes rp-drift {
+  from { transform: rotate(0deg) scale(1); }
+  to { transform: rotate(18deg) scale(1.15) translate(4%, -3%); }
+}
+.s-0 { --bg: radial-gradient(circle at 25% 30%, #7a1430 0, transparent 45%), radial-gradient(circle at 75% 72%, #1f4fd155 0, transparent 50%), #0a1030; --aurora1: #2fbf8a; --aurora2: #f6c453; }
+.s-1 { --bg: radial-gradient(circle at 70% 25%, #f6c45355 0, transparent 42%), radial-gradient(circle at 20% 80%, #a3203f 0, transparent 52%), #3d0a1a; --aurora1: #f6c453; --aurora2: #ff8a5c; }
+.s-2 { --bg: radial-gradient(circle at 30% 25%, #2fbf8a66 0, transparent 42%), radial-gradient(circle at 80% 75%, #f6c45340 0, transparent 46%), #0b3a2c; --aurora1: #7fffc4; --aurora2: #f6c453; }
+.s-3 { --bg: radial-gradient(circle at 75% 20%, #1f9d6b55 0, transparent 46%), radial-gradient(circle at 20% 85%, #2a5bd755 0, transparent 46%), #081633; --aurora1: #2fbf8a; --aurora2: #6c8cff; }
+.s-4 { --bg: radial-gradient(circle at 50% 35%, #f6c45355 0, transparent 52%), radial-gradient(circle at 15% 90%, #7a1430 0, transparent 42%), #0a0c24; --aurora1: #f6c453; --aurora2: #c0392b; }
+
+/* Aurora ribbons behind every number. */
+.rp-open-aurora {
+  position: absolute;
+  inset: -20% -50%;
+  background: linear-gradient(100deg, transparent 18%, var(--aurora1) 34%, transparent 48%, var(--aurora2) 64%, transparent 80%);
+  opacity: 0.32;
+  transform: skewY(-14deg);
+  animation:
+    rp-fade-in 900ms ease both,
+    rp-aurora 9s ease-in-out infinite alternate;
+}
+@keyframes rp-aurora {
+  from { transform: skewY(-14deg) translateX(-12%); }
+  to { transform: skewY(-10deg) translateX(12%) scaleY(1.15); }
+}
+
+.rp-open-slide {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(var(--rp-top) + 72px) 8cqw calc(env(safe-area-inset-bottom) + 40px);
+  pointer-events: none;
+  text-shadow: 0 4px 24px #0004;
+}
+.rp-open-slide .rp-kicker { margin-bottom: 14px; color: var(--rp-champagne); animation: rp-rise-in 600ms ease both; }
+.rp-headline { margin: 0; font-size: 14cqw; font-weight: 900; line-height: 1.12; letter-spacing: -0.03em; }
+.rp-headline.small { font-size: 11.5cqw; }
+.rp-drop .rp-letter,
+.rp-headline.small .rp-letter { animation: rp-letter-drop 750ms calc(var(--i) * var(--step)) cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.rp-headline .later .rp-letter { animation-delay: calc(400ms + var(--i) * var(--step)); }
+/* Gold foil letter by letter: the shine runs across the word, one letter after another. */
+.rp-foil-letters .rp-letter {
+  color: var(--rp-champagne);
+  background-image:
+    linear-gradient(110deg, transparent 38%, #fffdf2 48%, transparent 58%),
+    linear-gradient(100deg, #c9952f, #f9e9ad 35%, #dcae4a 60%, #fff4cf 80%, #d3a03a);
+  background-size: 300% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.rp-drop.rp-foil-letters .rp-letter,
+.rp-headline.small.rp-foil-letters .rp-letter {
+  animation:
+    rp-letter-drop 750ms calc(var(--i) * var(--step)) cubic-bezier(0.3, 1.6, 0.5, 1) both,
+    rp-foil 4s calc(900ms + var(--i) * 70ms) ease-in-out infinite;
+}
+.rp-headline.small.rp-foil-letters .later .rp-letter {
+  animation-delay: calc(400ms + var(--i) * var(--step)), calc(1300ms + var(--i) * 70ms);
+}
+@keyframes rp-letter-drop { from { opacity: 0; transform: translateY(-70%) rotate(-14deg) scale(1.3); } }
+.rp-big {
+  margin: 0;
+  font-size: min(44cqw, calc(130cqw / var(--len, 2)));
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.s-3 .rp-big { font-size: min(34cqw, calc(130cqw / var(--len, 2))); }
+/* A number, with a soft gold halo behind it and a ring of sparkles when it lands. */
+.rp-number { position: relative; isolation: isolate; align-self: flex-start; }
+.rp-number::before {
+  content: '';
+  position: absolute;
+  inset: -35% -30%;
+  z-index: -1;
+  background: radial-gradient(closest-side, #f6c45359, #f6c4531a 60%, transparent);
+  pointer-events: none;
+}
+.rp-number .rp-big { padding-right: 0.06em; }
+.rp-number .rp-big.rp-foil {
+  animation:
+    rp-pop-in 850ms cubic-bezier(0.2, 1.4, 0.4, 1) both,
+    rp-foil 4.5s 1.5s ease-in-out infinite;
+}
+.rp-pop { animation: rp-pop-in 850ms cubic-bezier(0.2, 1.4, 0.4, 1) both; transform-origin: 20% 80%; }
+.rp-line { margin: 10px 0 0; font-size: 8.4cqw; font-weight: 800; line-height: 1.3; color: #fff8ea; }
+.rp-line.small { margin: 0 0 4px; font-size: 6cqw; opacity: 0.85; }
+.rp-rise { animation: rp-rise-in 700ms 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.rp-bounce { display: inline-block; animation: rp-pop-in 700ms 700ms cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.rp-gitlog {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 6cqw;
+  overflow: hidden;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #b8f3ff;
+  opacity: 0.22;
+  white-space: nowrap;
+  animation: rp-scroll-up 9s linear infinite;
+}
+.rp-gitlog b { color: var(--rp-gold); font-weight: 600; }
+@keyframes rp-scroll-up { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.rp-fan { position: relative; height: 54cqw; margin-bottom: 8cqw; }
+.rp-fan-card {
+  position: absolute;
+  left: 50%;
+  top: 4cqw;
+  width: 32cqw;
+  margin-left: -16cqw;
+  aspect-ratio: 3 / 4;
+  border: 1.8cqw solid var(--rp-cream);
+  border-bottom-width: 6cqw;
+  border-radius: 3px;
+  background: #222;
+  box-shadow: 0 0 0 1px #e8c87a, 0 14px 30px #0009, 0 0 30px #f6c45333;
+  transform: translateX(calc((var(--k) - 1) * 24cqw)) rotate(calc((var(--k) - 1) * 12deg));
+  animation: rp-fan-in 850ms calc(var(--k) * 140ms + 150ms) cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.rp-fan-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@keyframes rp-fan-in { from { opacity: 0; transform: translateY(60cqw) rotate(0deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-gitlog { display: none; }
+}
