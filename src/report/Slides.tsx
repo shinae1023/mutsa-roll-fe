@@ -5,8 +5,7 @@ import { Burst, colorsOf, vars } from './ui'
 import './slides.css'
 
 /**
- * One slide of a memory: the title over the cover, a photo slowly zooming and panning (Ken Burns), a collage of
- * polaroids, or the card leading on to the next memory. A slide coming in fades, slides or zooms in over the last one.
+ * One slide of a memory: the title over the cover, a photo slowly zooming and panning (Ken Burns), or the card leading on to the next memory. A slide coming in fades, slides or zooms in over the last one.
  */
 export function SlideView({
   slide,
@@ -25,7 +24,7 @@ export function SlideView({
   onNext: () => void
   onList: () => void
 }) {
-  const enter = slide.kind === 'photo' || slide.kind === 'collage' ? slide.enter : 'fade'
+  const enter = slide.kind === 'photo' ? slide.enter : 'fade'
   const className = `rp-slide rp-slide-${slide.kind}${entering ? ` enter-${enter}${back ? ' from-left' : ''}` : ''}`
   const alt = (photo: number) => `${event.title} 사진 ${photo + 1}`
   // Coming in over the last slide: a glint of gold light and a little burst of sparkles.
@@ -63,24 +62,6 @@ export function SlideView({
       <div className={className}>
         <KenBurns src={event.photos[slide.photo]} alt={alt(slide.photo)} motion={slide.motion} />
         <div className="rp-slide-shade soft" />
-        <Leaks />
-        {slide.caption && <Caption text={slide.caption} />}
-        {glint}
-      </div>
-    )
-  }
-
-  if (slide.kind === 'collage') {
-    return (
-      <div className={className}>
-        <div className="rp-collage-bg" />
-        <div className={`rp-collage n-${slide.photos.length}`}>
-          {slide.photos.map((p, k) => (
-            <span key={p} className="rp-tile" style={vars({ '--k': k })}>
-              <img src={event.photos[p]} alt={alt(p)} decoding="async" />
-            </span>
-          ))}
-        </div>
         <Leaks />
         {slide.caption && <Caption text={slide.caption} />}
         {glint}

@@ -4,7 +4,7 @@ import '@fontsource/hahmlet/800.css'
 import '@fontsource/playfair-display/latin-900-italic.css'
 import '@fontsource/cinzel/latin-700.css'
 import { useEffect, useState } from 'react'
-import { CLUB_NAME, CREDIT_EXTRAS, EVENTS, REPORT_YEAR, STATS } from './content'
+import { CLUB_NAME, CREDITS, CREDIT_EXTRAS, EVENTS, REPORT_YEAR, STATS } from './content'
 import { openingLines } from './logic'
 
 /** Korean titles: an elegant high-contrast serif. */
@@ -24,6 +24,7 @@ const LATER = [
   '추억 다음 추억 고마웠던 사람들 모든 추억을 다 봤어요',
   ...EVENTS.map((e) => e.title),
   ...CREDIT_EXTRAS.map((e) => e.title),
+  ...CREDITS.flatMap((c) => c.parts.flatMap((p) => [p.part ?? '', ...p.names])),
   '대표 운영진 아기사자 함께한 순간들 1년 동안 고마웠어요 항상 응원합니다',
 ].join(' ')
 

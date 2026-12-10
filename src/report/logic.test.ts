@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CREDIT_EXTRAS, EVENTS, STATS } from './content'
+import { CREDITS, CREDIT_EXTRAS, EVENTS, STATS } from './content'
 import {
   commitsLine,
   countUp,
@@ -18,7 +18,6 @@ import {
   stepStory,
   tick,
 } from './logic'
-import type { Member } from '../types'
 
 describe('report dates and numbers', () => {
   it('writes event dates the Korean way', () => {
@@ -108,13 +107,12 @@ describe('memory films', () => {
     }
   })
 
-  it('put two or three photos in a collage from four photos on', () => {
-    const kinds = (n: number) => memorySlides(n, []).map((s) => (s.kind === 'collage' ? `c${s.photos.length}` : s.kind))
+  it('show the photos one by one, full screen', () => {
+    const kinds = (n: number) => memorySlides(n, []).map((s) => s.kind)
     expect(kinds(3)).toEqual(['title', 'photo', 'photo', 'photo', 'next'])
-    expect(kinds(4)).toEqual(['title', 'photo', 'c2', 'photo', 'next'])
-    expect(kinds(5)).toEqual(['title', 'photo', 'photo', 'c2', 'photo', 'next'])
-    expect(kinds(6)).toEqual(['title', 'photo', 'photo', 'c3', 'photo', 'next'])
+    expect(kinds(5)).toEqual(['title', 'photo', 'photo', 'photo', 'photo', 'photo', 'next'])
     expect(kinds(0)).toEqual(['title', 'next'])
+    expect(memorySlides(3, ['a', 'b', 'c', 'd']).flatMap((s) => (s.kind === 'photo' ? [s.photo] : []))).toEqual([0, 1, 2, 0])
   })
 
   it('show every photo and every caption, in order, with mixed motion and transitions', () => {
@@ -122,8 +120,8 @@ describe('memory films', () => {
     const slides = memorySlides(6, captions)
     const shown = slides.flatMap((s) => photosOf(s).filter(() => s.kind !== 'title'))
     expect(new Set(shown)).toEqual(new Set([0, 1, 2, 3, 4, 5]))
-    expect(slides.flatMap((s) => (s.kind === 'photo' || s.kind === 'collage' ? [s.caption] : []))).toEqual(captions)
-    const enters = slides.flatMap((s) => (s.kind === 'photo' || s.kind === 'collage' ? [s.enter] : []))
+    expect(slides.flatMap((s) => (s.kind === 'photo' ? [s.caption] : []))).toEqual([...captions, undefined])
+    const enters = slides.flatMap((s) => (s.kind === 'photo' ? [s.enter] : []))
     expect(new Set(enters)).toEqual(new Set(['fade', 'slide', 'zoom']))
     const motions = slides.flatMap((s) => (s.kind === 'photo' ? [s.motion] : []))
     expect(new Set(motions).size).toBeGreaterThan(1)
@@ -131,7 +129,7 @@ describe('memory films', () => {
 
   it('times each kind of slide', () => {
     const slides = memorySlides(4, [])
-    expect(slideDurations(slides)).toEqual([SLIDE_MS.title, SLIDE_MS.photo, SLIDE_MS.collage, SLIDE_MS.photo, SLIDE_MS.next])
+    expect(slideDurations(slides)).toEqual([SLIDE_MS.title, SLIDE_MS.photo, SLIDE_MS.photo, SLIDE_MS.photo, SLIDE_MS.photo, SLIDE_MS.next])
   })
 
   it('list the seven events of 2026 in order, each with photos', () => {
@@ -144,38 +142,23 @@ describe('memory films', () => {
 })
 
 describe('end credits', () => {
-  const m = (id: number, name: string, part: Member['part'], staff = false, president = false): Member => ({ id, name, part, staff, president })
-  const recipients = [
-    m(1, '홍대표', 'BACKEND', true, true),
-    m(2, '김기획', 'PLANNING_DESIGN', true),
-    m(3, '이디자', 'PLANNING_DESIGN'),
-    m(4, '박프론', 'FRONTEND', true),
-    m(6, '최백엔', 'BACKEND', true),
-    m(7, '김민준', 'BACKEND'),
-    m(9, '테스트', 'FRONTEND'),
-  ]
-  const me = m(5, '김민준', 'FRONTEND')
-
-  it('rolls 대표, 운영진 and 아기사자, me among them, without the test account', () => {
-    const groups = creditGroups(recipients, me)
+  it('rolls 대표, 운영진 and 아기사자 by part, every baby lion counted', () => {
+    const groups = creditGroups(CREDITS, '김민준')
     expect(groups.map((g) => g.title)).toEqual(['대표', '운영진', '아기사자'])
-    expect(groups[0].names.map((n) => n.name)).toEqual(['홍대표'])
-    expect(groups[1].names.map((n) => n.name)).toEqual(['김기획', '박프론', '최백엔'])
-    expect(groups[2].names.map((n) => n.id)).toEqual([3, 5, 7])
-    expect(groups[2].names.find((n) => n.id === 5)?.me).toBe(true)
-    expect(groups.flatMap((g) => g.names).some((n) => n.name === '테스트')).toBe(false)
+    expect(groups[0].parts).toEqual([{ part: undefined, names: [{ name: '황신애', me: false }] }])
+    expect(groups[1].parts.map((p) => p.part)).toEqual(['기획/디자인', '프론트엔드', '백엔드'])
+    expect(groups[1].parts.flatMap((p) => p.names)).toHaveLength(9)
+    const lions = groups[2].parts.flatMap((p) => p.names)
+    expect(lions).toHaveLength(STATS.babyLions)
+    expect(lions.filter((n) => n.me).map((n) => n.name)).toEqual(['김민준'])
   })
 
-  it('lists the president once, even when the president watches', () => {
-    const president = recipients[0]
-    const groups = creditGroups(recipients.slice(1), president)
-    expect(groups[0]).toEqual({ title: '대표', names: [{ id: 1, name: '홍대표', me: true }] })
-    expect(groups.flatMap((g) => g.names).filter((n) => n.id === 1)).toHaveLength(1)
-  })
-
-  it('leaves out empty groups', () => {
-    expect(creditGroups([], me).map((g) => g.title)).toEqual(['아기사자'])
-    expect(creditGroups([])).toEqual([])
+  it('leaves out empty parts and headings', () => {
+    const groups = creditGroups([
+      { title: '대표', parts: [{ names: [] }] },
+      { title: '운영진', parts: [{ part: '백엔드', names: ['가'] }, { part: '프론트엔드', names: [] }] },
+    ])
+    expect(groups).toEqual([{ title: '운영진', parts: [{ part: '백엔드', names: [{ name: '가', me: false }] }] }])
   })
 
   it('rolls every memory and then 종무식, with dates', () => {
@@ -186,10 +169,10 @@ describe('end credits', () => {
     expect(EVENTS.some((e) => e.title === '종무식')).toBe(false)
   })
 
-  it('takes about a second a line, within limits', () => {
-    expect(creditsDuration(1)).toBe(14_000)
-    expect(creditsDuration(30)).toBe(27_000)
-    expect(creditsDuration(500)).toBe(42_000)
+  it('rolls at about 100px a second, within limits', () => {
+    expect(creditsDuration(100)).toBe(10_000)
+    expect(creditsDuration(2000)).toBe(20_000)
+    expect(creditsDuration(50_000)).toBe(26_000)
   })
 
   it('leads to writing before the reveal and to my tree after it, by the server clock', () => {

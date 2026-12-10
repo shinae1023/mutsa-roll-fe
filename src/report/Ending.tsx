@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { getRecipients, getReveal } from '../api'
+import { getReveal } from '../api'
 import { useLoad } from '../components'
 import type { Member } from '../types'
-import { CLUB_NAME, CREDIT_EXTRAS, EVENTS, REPORT_YEAR } from './content'
+import { CLUB_NAME, CREDITS, CREDIT_EXTRAS, EVENTS, REPORT_YEAR } from './content'
 import { Particles, useReducedMotion } from './effects'
 import { creditGroups, creditMoments, creditsDuration, endingAction, isRevealed } from './logic'
 import { Burst, CloseButton } from './ui'
@@ -13,29 +13,27 @@ import './ending.css'
  * big gold thank-you and the way back into the rolling paper.
  */
 export default function Ending({ member, onGo, onClose, onReplay }: { member: Member; onGo: (hash: string) => void; onClose: () => void; onReplay: () => void }) {
-  const recipients = useLoad(getRecipients)
   const reveal = useLoad(getReveal)
   const reduced = useReducedMotion()
   const [stage, setStage] = useState<'credits' | 'final'>('credits')
   const viewport = useRef<HTMLDivElement>(null)
   const roll = useRef<HTMLDivElement>(null)
   const animation = useRef<Animation | null>(null)
-  const groups = creditGroups(recipients.data ?? [], member)
-  const ready = recipients.data !== null || recipients.error !== null
+  const groups = creditGroups(CREDITS, member.name)
   const action = endingAction(reveal.data ? isRevealed(reveal.data, Date.now()) : false)
 
   useLayoutEffect(() => {
-    if (stage !== 'credits' || !ready || reduced) return
+    if (stage !== 'credits' || reduced) return
     const box = viewport.current
     const content = roll.current
     if (!box || !content || typeof content.animate !== 'function') {
       setStage('final')
       return
     }
-    const lines = content.querySelectorAll('.rp-credit-line').length
+    const start = Math.round(box.clientHeight * 0.55)
     const end = content.scrollHeight
-    const run = content.animate([{ transform: `translate3d(0, ${Math.round(box.clientHeight * 0.55)}px, 0)` }, { transform: `translate3d(0, ${-end}px, 0)` }], {
-      duration: creditsDuration(lines),
+    const run = content.animate([{ transform: `translate3d(0, ${start}px, 0)` }, { transform: `translate3d(0, ${-end}px, 0)` }], {
+      duration: creditsDuration(start + end),
       easing: 'linear',
       fill: 'forwards',
     })
@@ -45,7 +43,7 @@ export default function Ending({ member, onGo, onClose, onReplay }: { member: Me
       () => {},
     )
     return () => run.cancel()
-  }, [stage, ready, reduced])
+  }, [stage, reduced])
 
   const credits = (
     <div className="rp-roll" ref={roll}>
@@ -61,13 +59,18 @@ export default function Ending({ member, onGo, onClose, onReplay }: { member: Me
           <h3 className="rp-credit-line">
             <span className="rp-foil">{group.title}</span>
           </h3>
-          <ul>
-            {group.names.map((n) => (
-              <li key={n.id} className={n.me ? 'rp-credit-line me' : 'rp-credit-line'}>
-                {n.name}
-              </li>
-            ))}
-          </ul>
+          {group.parts.map((part) => (
+            <div key={part.part ?? group.title} className="rp-credit-part">
+              {part.part && <p className="rp-credit-line rp-credit-role">{part.part}</p>}
+              <ul className="rp-credit-names">
+                {part.names.map((n) => (
+                  <li key={n.name} className={n.me ? 'rp-credit-line me' : 'rp-credit-line'}>
+                    {n.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
       ))}
       <section className="rp-credit-group">
@@ -127,9 +130,6 @@ export default function Ending({ member, onGo, onClose, onReplay }: { member: Me
 function Final({ action, onGo, onReplay }: { action: { label: string; hash: string }; onGo: (hash: string) => void; onReplay: () => void }) {
   return (
     <div className="rp-final">
-      <p className="rp-final-deco" aria-hidden="true">
-        ✨
-      </p>
       <div className="rp-final-message">
         <p className="rp-final-text rp-foil">
           1년 동안 고마웠어요
