@@ -87,7 +87,7 @@ export function SlideView({
         ) : (
           <>
             <p className="rp-kicker">모든 추억을 다 봤어요</p>
-            <p className="rp-next-title rp-foil">고마웠던 사람들</p>
+            <p className="rp-next-title rp-foil">함께한 사람들</p>
             <button type="button" className="rp-cta" onClick={onNext}>
               🎬 엔딩 크레딧 보기
             </button>

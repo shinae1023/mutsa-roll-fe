@@ -21,7 +21,7 @@ const LATER = [
   CLUB_NAME,
   ...openingLines(STATS),
   '올해 우리는 그 순간들을 모아봤어요 번 모였고 명의 아기사자가 들어왔고 커밋 개를 남겼어요',
-  '추억 다음 추억 고마웠던 사람들 모든 추억을 다 봤어요',
+  '추억 다음 추억 함께한 사람들 모든 추억을 다 봤어요',
   ...EVENTS.map((e) => e.title),
   ...CREDIT_EXTRAS.map((e) => e.title),
   ...CREDITS.flatMap((c) => c.parts.flatMap((p) => [p.part ?? '', ...p.names])),
