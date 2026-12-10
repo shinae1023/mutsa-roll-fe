@@ -7,7 +7,6 @@
  *    - 얼굴이 가운데 오게 잘라 두면 카드 표지·켄 번스 효과에서 덜 잘려요.
  * 2. 아래 EVENTS 의 `photos` 목록을 새 파일 이름으로 바꿉니다. 첫 번째 사진이 추억 카드 표지예요.
  *    예: `photos: ['/report/ot/1.webp', '/report/ot/2.webp', ...]` (사진 수는 자유, 4~6장이 보기 좋아요)
- * 3. 지금 들어 있는 `*.svg` 는 임시 그림입니다. 진짜 사진으로 바꾼 뒤 지워도 돼요.
  *
  * `captions` 는 사진 위에 한 줄씩 차례로 뜨는 문구예요. 몇 개든 괜찮고, 사진보다 적으면 나머지 사진엔 문구가 없어요.
  * 문구 없이 사진만 보여 주려면 `captions: []` 로 비워 두세요.
@@ -42,8 +41,6 @@ export const STATS = {
 
 /** 배경 음악: 나중에 public/report/ 에 음원을 넣고 경로를 적으면 확인하기를 누른 뒤부터 재생돼요. 지금은 없음. */
 export const SOUNDTRACK: string | null = null
-
-const photos = (slug: string, count: number) => Array.from({ length: count }, (_, i) => `/report/${slug}/${i + 1}.svg`)
 
 export const EVENTS: ReportEvent[] = [
   {
@@ -113,8 +110,8 @@ export const EVENTS: ReportEvent[] = [
     date: '2026-11-21',
     emoji: '🏆',
     colors: ['#1c1446', '#f6c453'],
-    photos: photos('demoday', 6),
-    captions: ['한 해의 결실을 보여준 날 🏆', '무대 위의 우리, 멋있었어요', '박수 소리가 아직도 들려요 👏', '고생 많았어요, 모두들 🦁'],
+    photos: [1, 2, 3, 4, 5].map((n) => `/report/demoday/${n}.jpg`),
+    captions: ['부스 앞에서 우리 서비스 자랑 📣', 'COZ:E 동상 수상! 🥉', 'hama도 동상 🥉 그리고 다 같이 어흥!', '수고했어요, 뒤풀이까지 완벽 🍻'],
   },
 ]
 
