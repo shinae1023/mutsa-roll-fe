@@ -986,11 +986,11 @@ test('the year-end report arrives once after the first login, plays through, and
     await expect(memories).toBeVisible()
   })
 
-  const titles = ['아기사자 OT', 'MT', '애거돈', '중앙해커톤', '신촌톤', '신촌연합 데모데이']
-  const dates = ['2026년 3월 10일', '2026년 3월 13일', '2026년 7월 23일', '2026년 8월 25일', '2026년 8월 29일', '2026년 11월 21일']
+  const titles = ['아기사자 OT', 'MT', '애거돈', '중앙해커톤', '신촌톤', '킥오프', '신촌연합 데모데이']
+  const dates = ['2026년 3월 10일', '2026년 3월 13일', '2026년 7월 23일', '2026년 8월 25일', '2026년 8월 29일', '2026년 10월 31일', '2026년 11월 21일']
 
-  await test.step('추억 목록: 여섯 행사, 순서대로', async () => {
-    await expect(report.locator('.rp-card')).toHaveCount(6)
+  await test.step('추억 목록: 일곱 행사, 순서대로', async () => {
+    await expect(report.locator('.rp-card')).toHaveCount(titles.length)
     await expect(report.locator('.rp-card-title')).toHaveText(titles)
     await expect(report.locator('.rp-card-date')).toHaveText(dates)
     for (const [i, title] of titles.entries()) {
@@ -1016,7 +1016,7 @@ test('the year-end report arrives once after the first login, plays through, and
     await expect(text).toHaveText('MT, 2026년 3월 13일. 밤새 웃고 떠들던 첫 여행')
     await player.getByRole('button', { name: '다음 장면' }).tap()
     await expect(slides).toHaveAttribute('data-current', '1')
-    await expect(text).toHaveText('출발부터 시끌벅적 🚌')
+    await expect(text).toHaveText('도착하자마자 다 같이 저녁 한 끼 🍚')
     await expect(player.getByRole('img', { name: /^MT 사진 \d$/ }).first()).toBeVisible()
     // Arrow keys on a computer.
     await page.keyboard.press('ArrowRight')
@@ -1028,12 +1028,12 @@ test('the year-end report arrives once after the first login, plays through, and
     await player.getByRole('button', { name: '추억 닫기' }).tap()
     await expect(player).toHaveCount(0)
     await expect(memories).toBeVisible()
-    await expect(report.locator('.rp-card')).toHaveCount(6)
+    await expect(report.locator('.rp-card')).toHaveCount(titles.length)
   })
 
   const ending = report.getByRole('region', { name: '엔딩 크레딧' })
   await test.step('마지막 추억에서 엔딩 크레딧으로', async () => {
-    await report.getByRole('button', { name: `신촌연합 데모데이, ${dates[5]} 추억 보기` }).tap()
+    await report.getByRole('button', { name: `신촌연합 데모데이, ${dates.at(-1)} 추억 보기` }).tap()
     const last = report.getByRole('region', { name: '신촌연합 데모데이 추억' })
     await expect(last).toBeVisible()
     const toEnding = last.getByRole('button', { name: '🎬 엔딩 크레딧 보기' })
@@ -1049,11 +1049,11 @@ test('the year-end report arrives once after the first login, plays through, and
     await expect(ending).toBeVisible()
     const roll = ending.locator('.rp-roll')
     await expect(roll).toContainText('멋쟁이사자처럼 홍익대학교')
-    for (const name of [PRESIDENT.name, STAFF.name, '이디자', '최백엔', MEMBER.name]) await expect(roll).toContainText(name)
+    for (const name of ['황신애', '강채원', '피윤혁', '기획/디자인', '프론트엔드', '백엔드']) await expect(roll).toContainText(name)
     await expect(roll).not.toContainText('테스트')
     // The moments of the year, ending with 종무식 (in the credits only).
     await expect(roll.locator('.rp-credit-moment').last()).toHaveText('종무식2026년 12월 17일')
-    await expect(roll.locator('.rp-credit-moment')).toHaveCount(7)
+    await expect(roll.locator('.rp-credit-moment')).toHaveCount(titles.length + 1)
     await expect(ending.getByRole('heading', { name: '대표' })).toHaveCount(1)
     await shot(page, 'report-6-credits')
     await ending.getByRole('button', { name: '건너뛰기' }).tap()

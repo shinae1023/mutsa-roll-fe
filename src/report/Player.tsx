@@ -19,7 +19,7 @@ function insetFrom(rect: DOMRect, box: DOMRect): string {
 }
 
 /**
- * One memory as a story: title, photos with slow zoom and pan, a collage, captions, and the next memory at the end.
+ * One memory as a story: title, photos with slow zoom and pan, captions, and the next memory at the end.
  * Grows out of its card; tap right/left for next/previous, hold to pause, swipe down or ✕ to close.
  */
 export default function Player({
@@ -129,7 +129,7 @@ export default function Player({
         ? next
           ? `다음 추억: ${next.title}`
           : '모든 추억을 봤어요. 엔딩 크레딧으로 이어져요'
-        : (current.caption ?? `${event.title} 사진`)
+        : (current.caption || `${event.title} 사진`)
 
   return (
     <section

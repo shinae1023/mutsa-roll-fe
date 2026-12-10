@@ -1,5 +1,3 @@
-import { groupRecipients } from '../screens/People'
-import { PARTS, type Member } from '../types'
 
 /** "2026년 3월 10일" from '2026-03-10' (a calendar date, so no time zone gets in the way). */
 export function formatEventDate(date: string): string {
@@ -74,43 +72,25 @@ const TRANSITIONS: Transition[] = ['fade', 'slide', 'zoom']
 export type MemorySlide =
   | { kind: 'title' }
   | { kind: 'photo'; photo: number; caption?: string; motion: number; enter: Transition }
-  | { kind: 'collage'; photos: number[]; caption?: string; enter: Transition }
   | { kind: 'next' }
 
-export const SLIDE_MS: Record<MemorySlide['kind'], number> = { title: 3000, photo: 3600, collage: 4200, next: 5000 }
+export const SLIDE_MS: Record<MemorySlide['kind'], number> = { title: 3000, photo: 3600, next: 5000 }
 
 /** Ken Burns moves: zoom in, zoom out, pan left to right, pan up diagonally. */
 export const MOTIONS = 4
 
 /**
- * The film of one memory: its title, then the photos one by one with a collage of two or three in the middle (from
- * four photos on), every caption on a slide of its own, and the "next memory" card at the end.
+ * The film of one memory: its title, then the photos one by one, full screen, each with the caption of the same
+ * number (an empty caption shows none), and the "next memory" card at the end.
  */
 export function memorySlides(photoCount: number, captions: string[]): MemorySlide[] {
   const n = Math.max(0, photoCount)
-  const content: (Omit<Extract<MemorySlide, { kind: 'photo' }>, 'caption' | 'enter' | 'motion'> | { kind: 'collage'; photos: number[] })[] = []
-  if (n >= 4) {
-    const size = n >= 6 ? 3 : 2
-    const at = n >= 5 ? 2 : 1
-    for (let i = 0; i < at; i++) content.push({ kind: 'photo', photo: i })
-    content.push({ kind: 'collage', photos: Array.from({ length: size }, (_, k) => at + k) })
-    for (let i = at + size; i < n; i++) content.push({ kind: 'photo', photo: i })
-  } else {
-    for (let i = 0; i < n; i++) content.push({ kind: 'photo', photo: i })
-  }
-  // Every caption is shown: more captions than slides get photos again, in order.
-  if (n > 0) while (content.length < captions.length) content.push({ kind: 'photo', photo: content.length % n })
-
+  // Every caption is shown: more captions than photos get photos again, in order.
+  const count = n > 0 ? Math.max(n, captions.length) : 0
   const slides: MemorySlide[] = [{ kind: 'title' }]
-  content.forEach((slide, k) => {
-    const caption = captions[k]
-    const enter = TRANSITIONS[k % TRANSITIONS.length]
-    slides.push(
-      slide.kind === 'photo'
-        ? { kind: 'photo', photo: slide.photo, caption, motion: k % MOTIONS, enter }
-        : { kind: 'collage', photos: slide.photos, caption, enter },
-    )
-  })
+  for (let k = 0; k < count; k++) {
+    slides.push({ kind: 'photo', photo: k % n, caption: captions[k], motion: k % MOTIONS, enter: TRANSITIONS[k % TRANSITIONS.length] })
+  }
   slides.push({ kind: 'next' })
   return slides
 }
@@ -123,7 +103,6 @@ export function slideDurations(slides: MemorySlide[]): number[] {
 export function photosOf(slide: MemorySlide | undefined): number[] {
   if (!slide) return []
   if (slide.kind === 'photo') return [slide.photo]
-  if (slide.kind === 'collage') return slide.photos
   if (slide.kind === 'title') return [0]
   return []
 }
@@ -131,29 +110,25 @@ export function photosOf(slide: MemorySlide | undefined): number[] {
 // ---------------------------------------------------------------------------------------------------------------------
 // The end credits.
 
-export interface CreditGroup {
+/** A heading of the credits (대표, 운영진, 아기사자) and its names, by part. */
+export interface CreditSection {
   title: string
-  names: { id: number; name: string; me: boolean }[]
+  parts: { part?: string; names: string[] }[]
 }
 
-const byPartThenName = (a: Member, b: Member) =>
-  PARTS.indexOf(a.part) - PARTS.indexOf(b.part) || a.name.localeCompare(b.name, 'ko')
+export interface CreditGroup {
+  title: string
+  parts: { part?: string; names: { name: string; me: boolean }[] }[]
+}
 
-/**
- * 대표, 운영진 and 아기사자, as on the 편지 쓰기 tab (the same hidden test accounts left out), with me among them:
- * the recipients are everyone but me.
- */
-export function creditGroups(recipients: Member[], me?: Member): CreditGroup[] {
-  const everyone = me && !recipients.some((m) => m.id === me.id) ? [...recipients, me].sort(byPartThenName) : recipients
-  const groups = groupRecipients(everyone)
-  const staff = groups.find((g) => g.title === '운영진')?.members ?? []
-  const lions = groups.find((g) => g.title === '아기사자')?.members ?? []
-  const names = (members: Member[]) => members.map((m) => ({ id: m.id, name: m.name, me: m.id === me?.id }))
-  return [
-    { title: '대표', names: names(staff.filter((m) => m.president)) },
-    { title: '운영진', names: names(staff.filter((m) => !m.president)) },
-    { title: '아기사자', names: names(lions) },
-  ].filter((group) => group.names.length > 0)
+/** The credits as written in content.ts, my own name marked; empty parts and headings left out. */
+export function creditGroups(sections: CreditSection[], myName?: string): CreditGroup[] {
+  return sections
+    .map(({ title, parts }) => ({
+      title,
+      parts: parts.filter((p) => p.names.length > 0).map(({ part, names }) => ({ part, names: names.map((name) => ({ name, me: name === myName })) })),
+    }))
+    .filter((group) => group.parts.length > 0)
 }
 
 /** The moments rolled in the credits: every memory, then the credits-only extras, each with its date. */
@@ -172,7 +147,7 @@ export function endingAction(revealed: boolean): { label: string; hash: string }
   return revealed ? { label: '🎄 내 트리 보러 가기', hash: '#/tree' } : { label: '🎄 롤링페이퍼 쓰러 가기', hash: '#/people' }
 }
 
-/** How long the credits take to roll: about a second per line, never too short or too long. */
-export function creditsDuration(lines: number): number {
-  return Math.round(Math.min(42_000, Math.max(14_000, lines * 900)))
+/** How long the credits take to roll `distance` pixels: about 100px a second, never too short or too long. */
+export function creditsDuration(distance: number): number {
+  return Math.round(Math.min(26_000, Math.max(10_000, (distance / 100) * 1000)))
 }
