@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { getAddedPhotos, type AddedPhoto } from '../api'
 import type { Member } from '../types'
 import Arrival from './Arrival'
 import { EVENTS, SOUNDTRACK } from './content'
@@ -8,6 +9,7 @@ import Ending from './Ending'
 import { useReportFonts } from './fonts'
 import Memories from './Memories'
 import Opening from './Opening'
+import { withAddedPhotos } from './photos'
 import Player from './Player'
 import { REPORT_LABEL } from './ui'
 
@@ -38,6 +40,20 @@ export default function Report({
   const [closingPlayer, setClosingPlayer] = useState(false)
   const [returnTo, setReturnTo] = useState<number | null>(null)
   const [fromOpening, setFromOpening] = useState(false)
+  // Photos members added to 종무식; the other memories are as built.
+  const [added, setAdded] = useState<AddedPhoto[]>([])
+  const events = useMemo(() => withAddedPhotos(EVENTS, added), [added])
+
+  useEffect(() => {
+    let live = true
+    getAddedPhotos().then(
+      (photos) => live && setAdded(photos),
+      () => {},
+    )
+    return () => {
+      live = false
+    }
+  }, [])
 
   useSoundtrack(SOUNDTRACK, phase !== 'arrival')
   // The envelope waits a moment for the report's type, so that no title changes font while it moves in.
@@ -72,6 +88,8 @@ export default function Report({
       className="rp"
       aria-label={REPORT_LABEL}
       onCancel={(event) => {
+        // A file picker closed without a photo fires 'cancel' too, bubbling up from its <input>: not an Escape.
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         back()
       }}
@@ -101,6 +119,8 @@ export default function Report({
         )}
         {phase === 'list' && (
           <Memories
+            events={events}
+            onAdded={(photo) => setAdded((photos) => [...photos, photo])}
             enter={fromOpening}
             returnTo={returnTo}
             scroll={listScroll}
@@ -119,6 +139,7 @@ export default function Report({
         {phase === 'player' && (
           <Player
             key={playing}
+            events={events}
             index={playing}
             origin={origin.current?.index === playing ? origin.current.rect : null}
             closing={closingPlayer}
@@ -128,10 +149,11 @@ export default function Report({
               toList(playing)
             }}
             onNext={() => {
-              if (playing + 1 < EVENTS.length) setPlaying(playing + 1)
+              if (playing + 1 < events.length) setPlaying(playing + 1)
               else setPhase('ending')
             }}
             onEnding={() => setPhase('ending')}
+            onDeleted={(id) => setAdded((photos) => photos.filter((p) => p.id !== id))}
           />
         )}
         {phase === 'ending' && (

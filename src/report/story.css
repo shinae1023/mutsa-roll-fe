@@ -17,6 +17,8 @@
 .rp-story-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
 .rp-story-label { display: flex; flex-direction: column; min-width: 0; font-size: 0.85rem; font-weight: 700; line-height: 1.3; text-shadow: 0 1px 4px #0008; }
 .rp-story-label span { font-weight: 500; color: #ffffffcc; font-size: 0.78rem; }
+.rp-delete-photo { margin-left: auto; flex: none; font-size: 0.85rem; }
+.rp-story-error { margin: 8px 0 0; padding: 8px 14px; border-radius: 12px; background: #3a0d0dcc; color: #ffd6cf; font-size: 0.85rem; font-weight: 700; }
 .is-held .rp-story-top,
 .is-held .rp-caption { opacity: 0; }
 .is-held *,
